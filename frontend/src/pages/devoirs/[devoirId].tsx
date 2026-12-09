@@ -28,6 +28,8 @@ export default function SaisieNotes() {
   const [nomDevoir, setNomDevoir] = useState("");
   const [baremeMax, setBaremeMax] = useState(20);
   const [lignes, setLignes] = useState<LigneSaisie[]>([]);
+  /** Texte brut saisi par l'utilisateur (supporte virgule/point et états intermédiaires type "12.") */
+  const [textesNotes, setTextesNotes] = useState<Record<string, string>>({});
   const [chargement, setChargement] = useState(true);
   const [erreurChargement, setErreurChargement] = useState<string | null>(null);
   const [enregistrement, setEnregistrement] = useState(false);
@@ -38,6 +40,28 @@ export default function SaisieNotes() {
     {}
   );
   const syncEnCours = useRef(false);
+
+  /** Parse une saisie note (accepte virgule ou point comme séparateur décimal). */
+  function parseValeurNote(texte: string): number | null {
+    const t = texte.trim().replace(/\s/g, "");
+    if (t === "" || t === "." || t === ",") return null;
+    const normalized = t.replace(",", ".");
+    // Autoriser un point/virgule final pendant la frappe (ex. "12.")
+    if (normalized.endsWith(".")) {
+      const base = normalized.slice(0, -1);
+      if (base === "") return null;
+      const n = Number(base);
+      return Number.isNaN(n) ? null : n;
+    }
+    const n = Number(normalized);
+    return Number.isNaN(n) ? null : n;
+  }
+
+  function formatValeurAffichage(valeur: number | null): string {
+    if (valeur === null || valeur === undefined) return "";
+    // Afficher avec point (standard JS) ; l'utilisateur peut retaper une virgule
+    return String(valeur);
+  }
 
   useEffect(() => {
     if (!devoirId || !classeId) return;
@@ -50,6 +74,11 @@ export default function SaisieNotes() {
         setNomDevoir(grille.devoir.nom);
         setBaremeMax(grille.devoir.baremeMax);
         setLignes(grille.lignes);
+        const textes: Record<string, string> = {};
+        grille.lignes.forEach((l) => {
+          textes[l.eleveId] = formatValeurAffichage(l.valeur);
+        });
+        setTextesNotes(textes);
       })
       .catch((err: any) => {
         console.error("Erreur chargement grille:", err);
@@ -129,7 +158,14 @@ export default function SaisieNotes() {
             "success"
           );
           const grille = await obtenirGrilleSaisie(cId, dId);
-          if (!cancelled) setLignes(grille.lignes);
+          if (!cancelled) {
+            setLignes(grille.lignes);
+            const textes: Record<string, string> = {};
+            grille.lignes.forEach((l) => {
+              textes[l.eleveId] = formatValeurAffichage(l.valeur);
+            });
+            setTextesNotes(textes);
+          }
         }
 
         if (errors.length > 0) {
@@ -298,15 +334,38 @@ export default function SaisieNotes() {
   }
 
   function modifierValeur(eleveId: string, valeur: string) {
+    // Accepter chiffres, un seul séparateur décimal (point ou virgule), et état intermédiaire
+    const filtre = valeur.replace(/[^\d.,]/g, "");
+    // Un seul séparateur décimal
+    let nettoye = "";
+    let separateurVu = false;
+    for (const c of filtre) {
+      if (c === "." || c === ",") {
+        if (separateurVu) continue;
+        separateurVu = true;
+        nettoye += c;
+      } else {
+        nettoye += c;
+      }
+    }
+
+    setTextesNotes((prev) => ({ ...prev, [eleveId]: nettoye }));
+
+    const nombre = parseValeurNote(nettoye);
     setLignes((prev) => {
       const nouvelles = prev.map((l) =>
-        l.eleveId === eleveId
-          ? { ...l, valeur: valeur === "" ? null : Number(valeur) }
-          : l
+        l.eleveId === eleveId ? { ...l, valeur: nombre } : l
       );
       const ligne = nouvelles.find((l) => l.eleveId === eleveId);
-      if (ligne && !ligne.absent) {
+      // Ne sauvegarder que si la valeur est complète (pas "12.") ou vide
+      const enCours =
+        nettoye.endsWith(".") ||
+        nettoye.endsWith(",") ||
+        nettoye === "";
+      if (ligne && !ligne.absent && !enCours) {
         planifierSauvegarde(ligne);
+      } else if (ligne && !ligne.absent && nettoye === "") {
+        planifierSauvegarde({ ...ligne, valeur: null });
       }
       return nouvelles;
     });
@@ -325,6 +384,9 @@ export default function SaisieNotes() {
       );
       const ligne = nouvelles.find((l) => l.eleveId === eleveId);
       if (ligne) {
+        if (ligne.absent) {
+          setTextesNotes((t) => ({ ...t, [eleveId]: "" }));
+        }
         planifierSauvegarde(ligne);
       }
       return nouvelles;
@@ -582,10 +644,36 @@ export default function SaisieNotes() {
                         type="text"
                         inputMode="decimal"
                         disabled={ligne.absent}
-                        value={ligne.valeur ?? ""}
+                        value={
+                          textesNotes[ligne.eleveId] !== undefined
+                            ? textesNotes[ligne.eleveId]
+                            : formatValeurAffichage(ligne.valeur)
+                        }
                         onChange={(e) =>
                           modifierValeur(ligne.eleveId, e.target.value)
                         }
+                        onBlur={() => {
+                          const texte = textesNotes[ligne.eleveId] ?? "";
+                          const nombre = parseValeurNote(texte);
+                          setTextesNotes((prev) => ({
+                            ...prev,
+                            [ligne.eleveId]: formatValeurAffichage(nombre),
+                          }));
+                          setLignes((prev) => {
+                            const nouvelles = prev.map((l) =>
+                              l.eleveId === ligne.eleveId
+                                ? { ...l, valeur: nombre }
+                                : l
+                            );
+                            const maj = nouvelles.find(
+                              (l) => l.eleveId === ligne.eleveId
+                            );
+                            if (maj && !maj.absent) {
+                              planifierSauvegarde(maj);
+                            }
+                            return nouvelles;
+                          });
+                        }}
                         onFocus={(e) => e.target.select()}
                         onKeyDown={(e) => handleKeyDown(e, index)}
                         className="w-20 min-w-[4.5rem] rounded-lg bg-obsidienne border border-champagne/15 px-2 py-2

@@ -59,8 +59,15 @@ export default function ResultatsClasse() {
           .replace(/[^\w\-.]/g, "")
       : "periode";
 
+    // Ordre alphabétique (nom puis prénom), pas par rang
+    const tries = [...resultats.resultats].sort((a, b) => {
+      const cmpNom = a.nom.localeCompare(b.nom, "fr", { sensitivity: "base" });
+      if (cmpNom !== 0) return cmpNom;
+      return a.prenom.localeCompare(b.prenom, "fr", { sensitivity: "base" });
+    });
+
     const enTete = ["Matricule", "Nom", "Prénom", "Moyenne", "Rang"];
-    const lignes = resultats.resultats.map((r) =>
+    const lignes = tries.map((r) =>
       [
         echapperCsv(r.matricule || ""),
         echapperCsv(r.nom),
@@ -80,7 +87,7 @@ export default function ResultatsClasse() {
     lien.download = `resultats_${nomPeriode}.csv`;
     lien.click();
     window.URL.revokeObjectURL(url);
-    showToast("CSV téléchargé", "success");
+    showToast("CSV téléchargé (ordre alphabétique)", "success");
   }
 
   async function telechargerPdf() {

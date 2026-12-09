@@ -31,6 +31,12 @@ export default function DetailClasse() {
   const [periodes, setPeriodes] = useState<Periode[]>([]);
   const [afficherFormulaireDevoir, setAfficherFormulaireDevoir] =
     useState(false);
+  const [afficherFormulairePeriode, setAfficherFormulairePeriode] =
+    useState(false);
+  const [nomPeriode, setNomPeriode] = useState("");
+  const [anneePeriode, setAnneePeriode] = useState("2026-2027");
+  const [dateDebutPeriode, setDateDebutPeriode] = useState("");
+  const [dateFinPeriode, setDateFinPeriode] = useState("");
   const [nomDevoir, setNomDevoir] = useState("");
   const [typeDevoir, setTypeDevoir] = useState<TypeDevoir>("DEVOIR");
   const [periodeId, setPeriodeId] = useState("");
@@ -65,14 +71,54 @@ export default function DetailClasse() {
   }, [classeId]);
 
   async function creerPeriodeParDefaut() {
-    const periode = await creerPeriode({
-      nom: "Trimestre 1",
-      annee_scolaire: "2026-2027",
-      date_debut: "2026-09-01",
-      date_fin: "2026-12-20",
-    });
-    setPeriodes([periode]);
-    setPeriodeId(periode.id);
+    try {
+      const periode = await creerPeriode({
+        nom: "Trimestre 1",
+        annee_scolaire: "2026-2027",
+        date_debut: "2026-09-01",
+        date_fin: "2026-12-20",
+      });
+      setPeriodes((prev) => [...prev, periode]);
+      setPeriodeId(periode.id);
+      showToast("Trimestre 1 créé", "success");
+    } catch (err: any) {
+      showToast(
+        err?.response?.data?.message || "Impossible de créer la période",
+        "error"
+      );
+    }
+  }
+
+  async function soumettreNouvellePeriode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nomPeriode.trim() || !anneePeriode.trim() || !dateDebutPeriode || !dateFinPeriode) {
+      showToast("Remplis tous les champs de la période", "error");
+      return;
+    }
+    try {
+      const periode = await creerPeriode({
+        nom: nomPeriode.trim(),
+        annee_scolaire: anneePeriode.trim(),
+        date_debut: dateDebutPeriode,
+        date_fin: dateFinPeriode,
+      });
+      setPeriodes((prev) =>
+        [...prev, periode].sort((a, b) =>
+          a.date_debut.localeCompare(b.date_debut)
+        )
+      );
+      setPeriodeId(periode.id);
+      setNomPeriode("");
+      setDateDebutPeriode("");
+      setDateFinPeriode("");
+      setAfficherFormulairePeriode(false);
+      showToast(`Période « ${periode.nom} » créée`, "success");
+    } catch (err: any) {
+      showToast(
+        err?.response?.data?.message || "Impossible de créer la période",
+        "error"
+      );
+    }
   }
 
   async function soumettreNouveauDevoir(e: React.FormEvent) {
@@ -168,6 +214,93 @@ export default function DetailClasse() {
           </p>
         )}
 
+        {/* Gestion des périodes / trimestres */}
+        <div className="mb-4 rounded-2xl border border-champagne/10 bg-obsidienne-light p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 className="text-sm font-medium text-ivoire/80">
+              Périodes (trimestres)
+            </h3>
+            <button
+              type="button"
+              onClick={() => setAfficherFormulairePeriode((v) => !v)}
+              className="text-sm text-champagne shrink-0"
+            >
+              {afficherFormulairePeriode ? "Annuler" : "+ Nouvelle période"}
+            </button>
+          </div>
+          {periodes.length === 0 ? (
+            <p className="text-sm text-ivoire/50 mb-2">
+              Aucune période.{" "}
+              <button
+                type="button"
+                onClick={creerPeriodeParDefaut}
+                className="underline text-champagne"
+              >
+                Créer « Trimestre 1 » (2026-2027)
+              </button>
+            </p>
+          ) : (
+            <ul className="text-sm text-ivoire/70 space-y-1 mb-2">
+              {periodes.map((p) => (
+                <li key={p.id}>
+                  {p.nom} · {p.annee_scolaire} ({p.date_debut} → {p.date_fin})
+                </li>
+              ))}
+            </ul>
+          )}
+          {afficherFormulairePeriode && (
+            <form
+              onSubmit={soumettreNouvellePeriode}
+              className="space-y-2 mt-2 border-t border-champagne/10 pt-3"
+            >
+              <input
+                placeholder="Nom (ex. Trimestre 2)"
+                value={nomPeriode}
+                onChange={(e) => setNomPeriode(e.target.value)}
+                required
+                className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              />
+              <input
+                placeholder="Année scolaire (ex. 2026-2027)"
+                value={anneePeriode}
+                onChange={(e) => setAnneePeriode(e.target.value)}
+                required
+                pattern="\d{4}-\d{4}"
+                title="Format attendu : 2026-2027"
+                className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-xs text-ivoire/50">
+                  Date début
+                  <input
+                    type="date"
+                    value={dateDebutPeriode}
+                    onChange={(e) => setDateDebutPeriode(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
+                  />
+                </label>
+                <label className="text-xs text-ivoire/50">
+                  Date fin
+                  <input
+                    type="date"
+                    value={dateFinPeriode}
+                    onChange={(e) => setDateFinPeriode(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
+                  />
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+              >
+                Créer la période
+              </button>
+            </form>
+          )}
+        </div>
+
         {afficherFormulaireDevoir && (
           <form
             onSubmit={soumettreNouveauDevoir}
@@ -175,14 +308,15 @@ export default function DetailClasse() {
           >
             {periodes.length === 0 ? (
               <div className="text-sm text-champagne/80">
-                Aucune période créée.{" "}
+                Aucune période créée. Crée d&apos;abord une période ci-dessus, ou{" "}
                 <button
                   type="button"
                   onClick={creerPeriodeParDefaut}
                   className="underline text-champagne"
                 >
-                  Créer "Trimestre 1" (2026-2027)
+                  créer « Trimestre 1 » (2026-2027)
                 </button>
+                .
               </div>
             ) : (
               <>
