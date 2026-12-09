@@ -72,7 +72,10 @@ export default function ResultatsClasse() {
         echapperCsv(r.matricule || ""),
         echapperCsv(r.nom),
         echapperCsv(r.prenom),
-        r.moyenne !== null && r.moyenne !== undefined ? String(r.moyenne) : "",
+        // Virgule comme séparateur décimal (format Excel FR)
+        r.moyenne !== null && r.moyenne !== undefined
+          ? String(r.moyenne).replace(".", ",")
+          : "",
         r.rang !== null && r.rang !== undefined ? String(r.rang) : "",
       ].join(";")
     );
