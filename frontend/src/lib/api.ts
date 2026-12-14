@@ -435,6 +435,7 @@ export interface DashboardData {
   resume: {
     nombreClasses: number;
     nombreEleves: number;
+    nombreSaisiesEnAttente: number;
     periodeEnCours: string;
   };
   saisiesEnAttente: {

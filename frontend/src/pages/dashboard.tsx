@@ -163,7 +163,7 @@ export default function Dashboard() {
           </div>
           <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 text-center">
             <p className="text-2xl font-semibold text-champagne">
-              {saisiesEnAttente.length}
+              {resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length}
             </p>
             <p className="text-xs text-ivoire/50 mt-1">Saisies en cours</p>
           </div>
@@ -186,9 +186,9 @@ export default function Dashboard() {
         <section className="mb-10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-medium text-lg">Saisies en attente</h2>
-            {saisiesEnAttente.length > 0 && (
+            {(resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length) > 0 && (
               <span className="text-xs text-champagne bg-champagne/10 px-2.5 py-1 rounded-full">
-                {saisiesEnAttente.length} à terminer
+                {resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length} à terminer
               </span>
             )}
           </div>

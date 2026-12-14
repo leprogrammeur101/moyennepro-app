@@ -31,11 +31,21 @@ export async function obtenirDashboard(enseignantId: string) {
             .getMany()
         : [];
 
+    // Effectifs par classe : `devoir.classe.eleves` n'est pas chargé par la
+    // requête ci-dessus, on réutilise donc les classes déjà chargées avec
+    // leurs élèves (sinon totalEleves = 0 et la liste reste vide).
+    const effectifParClasse = new Map(
+        classes.map((c) => [c.id, c.eleves?.length || 0])
+    );
+
     // 3. Calcul des saisies en attente (devoirs non complets)
     const saisiesEnAttente = [];
 
     for (const devoir of devoirs) {
-        const totalEleves = devoir.classe?.eleves?.length || 0;
+        const classeDevoir = devoir.classe;
+        if (!classeDevoir) continue;
+
+        const totalEleves = effectifParClasse.get(classeDevoir.id) || 0;
         if (totalEleves === 0) continue;
 
         const notesSaisies = (devoir.notes || []).filter(
@@ -47,8 +57,8 @@ export async function obtenirDashboard(enseignantId: string) {
             saisiesEnAttente.push({
                 id: devoir.id,
                 nomDevoir: devoir.nom,
-                classeNom: devoir.classe.nom,
-                classeId: devoir.classe.id,
+                classeNom: classeDevoir.nom,
+                classeId: classeDevoir.id,
                 notesSaisies,
                 totalEleves,
             });
@@ -97,6 +107,7 @@ export async function obtenirDashboard(enseignantId: string) {
         resume: {
             nombreClasses: classes.length,
             nombreEleves,
+            nombreSaisiesEnAttente: saisiesEnAttente.length,
             periodeEnCours: "Période en cours", // on pourra l’améliorer plus tard
         },
         saisiesEnAttente: saisiesLimitees,
