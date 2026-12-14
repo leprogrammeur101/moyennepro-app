@@ -7,19 +7,13 @@ import {
   ResultatClasse,
   Periode,
 } from "../../lib/api";
+import { echapperCsv } from "../../lib/csv";
 import { useRequireAuth } from "../../lib/useAuth";
 import Navbar from "../../components/Navbar";
 import BoutonRetour from "../../components/BoutonRetour";
 import { Skeleton, SkeletonTableau } from "../../components/Skeleton";
 import ModaleUpgrade from "../../components/ModaleUpgrade";
 import { useToast } from "../../components/Toast";
-
-function echapperCsv(valeur: string): string {
-  if (/[",\n\r]/.test(valeur)) {
-    return `"${valeur.replace(/"/g, '""')}"`;
-  }
-  return valeur;
-}
 
 export default function ResultatsClasse() {
   useRequireAuth();
