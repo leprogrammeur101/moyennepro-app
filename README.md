@@ -81,14 +81,30 @@ npm run migration:run     # applique les migrations en attente
 npm run migration:revert  # annule la dernière migration
 ```
 
-Sans `DB_SYNCHRONIZE=true`, penser à `npm run migration:run` après chaque
-déploiement qui ajoute une migration.
+Quand `synchronize` est désactivé (`DB_SYNCHRONIZE=false` ou `NODE_ENV=production`),
+le backend applique automatiquement les migrations en attente au démarrage
+(`migrationsRun`). `npm run migration:run` reste utile pour les appliquer à la
+main (tests, CI, dépannage).
 
 ## Intégration continue
 
 `.github/workflows/ci.yml` vérifie à chaque push sur `main` (et chaque pull
 request) : `tsc --noEmit` + build backend, `tsc --noEmit` + `next build`
 frontend. Aucun déploiement automatique n'est déclenché.
+
+## Sécurité des dépendances
+
+`npm audit` est maintenu sans vulnérabilité *high* ni *critical* :
+
+- Le frontend est à **0 vulnérabilité**.
+- Le backend épingle via `overrides` `unzipper` (Zip Slip lors de la lecture de
+  fichiers Excel) et `uuid` (dépassement de tampon v3/v5/v6) à des versions
+  corrigées, sans changer d'API.
+- Restent 7 alertes *moderate* dans la chaîne `glob`/`minimatch` utilisée par
+  TypeORM et Archiver (ExcelJS). Elles ne sont pas atteignables ici : les motifs
+  glob viennent de la configuration locale et des noms de fichiers, jamais d'une
+  entrée utilisateur. Les corriger imposerait TypeORM 1.x et Archiver 8
+  (changements majeurs), à planifier séparément.
 
 ## Configuration Google OAuth (connexion en un clic)
 
