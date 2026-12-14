@@ -28,3 +28,6 @@ Thumbs.db
 
 # Tests / couverture
 coverage/
+
+# TypeScript (build info)
+*.tsbuildinfo

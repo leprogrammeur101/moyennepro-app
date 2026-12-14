@@ -41,6 +41,14 @@ export default function SaisieNotes() {
   );
   const syncEnCours = useRef(false);
 
+  // Nettoyer les sauvegardes différées encore en attente au démontage.
+  useEffect(() => {
+    const timers = debounceTimers.current;
+    return () => {
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, []);
+
   /** Parse une saisie note (accepte virgule ou point comme séparateur décimal). */
   function parseValeurNote(texte: string): number | null {
     const t = texte.trim().replace(/\s/g, "");
@@ -160,6 +168,7 @@ export default function SaisieNotes() {
           const grille = await obtenirGrilleSaisie(cId, dId);
           if (!cancelled) {
             setLignes(grille.lignes);
+            setLignes(grille.lignes);
             const textes: Record<string, string> = {};
             grille.lignes.forEach((l) => {
               textes[l.eleveId] = formatValeurAffichage(l.valeur);
@@ -270,7 +279,8 @@ export default function SaisieNotes() {
 
       const payload = {
         eleveId: ligne.eleveId,
-        valeur: ligne.valeur ?? 0,
+        // null = supprimer la note (champ vidé), jamais 0 par défaut.
+        valeur: ligne.valeur,
         absent: ligne.absent,
       };
 
@@ -351,46 +361,51 @@ export default function SaisieNotes() {
 
     setTextesNotes((prev) => ({ ...prev, [eleveId]: nettoye }));
 
+    const ligne = lignes.find((l) => l.eleveId === eleveId);
+    if (!ligne) return;
+
     const nombre = parseValeurNote(nettoye);
-    setLignes((prev) => {
-      const nouvelles = prev.map((l) =>
-        l.eleveId === eleveId ? { ...l, valeur: nombre } : l
+    const enCours = nettoye.endsWith(".") || nettoye.endsWith(",");
+
+    // « 12. » / « 12, » = saisie incomplète : on affiche la valeur sans
+    // sauvegarder tant que l'utilisateur n'a pas terminé.
+    if (enCours) {
+      setLignes((prev) =>
+        prev.map((l) => (l.eleveId === eleveId ? { ...l, valeur: nombre } : l))
       );
-      const ligne = nouvelles.find((l) => l.eleveId === eleveId);
-      // Ne sauvegarder que si la valeur est complète (pas "12.") ou vide
-      const enCours =
-        nettoye.endsWith(".") ||
-        nettoye.endsWith(",") ||
-        nettoye === "";
-      if (ligne && !ligne.absent && !enCours) {
-        planifierSauvegarde(ligne);
-      } else if (ligne && !ligne.absent && nettoye === "") {
-        planifierSauvegarde({ ...ligne, valeur: null });
-      }
-      return nouvelles;
-    });
+      return;
+    }
+
+    const ligneMaj: LigneSaisie = { ...ligne, valeur: nombre };
+    setLignes((prev) =>
+      prev.map((l) => (l.eleveId === eleveId ? ligneMaj : l))
+    );
+
+    // nombre === null (champ vidé) → le backend supprime la note : on
+    // n'écrit jamais 0 à la place d'une note effacée.
+    if (!ligneMaj.absent) {
+      planifierSauvegarde(ligneMaj);
+    }
   }
 
   function basculerAbsent(eleveId: string) {
-    setLignes((prev) => {
-      const nouvelles = prev.map((l) =>
-        l.eleveId === eleveId
-          ? {
-              ...l,
-              absent: !l.absent,
-              valeur: !l.absent ? null : l.valeur,
-            }
-          : l
-      );
-      const ligne = nouvelles.find((l) => l.eleveId === eleveId);
-      if (ligne) {
-        if (ligne.absent) {
-          setTextesNotes((t) => ({ ...t, [eleveId]: "" }));
-        }
-        planifierSauvegarde(ligne);
-      }
-      return nouvelles;
-    });
+    const ligne = lignes.find((l) => l.eleveId === eleveId);
+    if (!ligne) return;
+
+    const absent = !ligne.absent;
+    const ligneMaj: LigneSaisie = {
+      ...ligne,
+      absent,
+      valeur: absent ? null : ligne.valeur,
+    };
+
+    setLignes((prev) =>
+      prev.map((l) => (l.eleveId === eleveId ? ligneMaj : l))
+    );
+    if (absent) {
+      setTextesNotes((prev) => ({ ...prev, [eleveId]: "" }));
+    }
+    planifierSauvegarde(ligneMaj);
   }
 
   function handleKeyDown(
@@ -417,6 +432,20 @@ export default function SaisieNotes() {
 
   async function enregistrerTout() {
     if (!devoirId || !classeId) return;
+
+    if (lignes.length === 0) {
+      showToast("Aucun élève dans cette classe.", "info");
+      return;
+    }
+
+    // Une valeur null = « pas de note » : le backend ne crée rien et supprime
+    // la note existante si le champ a été vidé. On n'envoie donc jamais 0
+    // pour un champ vide.
+    if (lignes.some((l) => l.valeur !== null && !Number.isFinite(l.valeur))) {
+      showToast("Corrige les notes invalides avant d'enregistrer.", "error");
+      return;
+    }
+
     setEnregistrement(true);
     try {
       await enregistrerNotes(
@@ -424,16 +453,26 @@ export default function SaisieNotes() {
         devoirId as string,
         lignes.map((l) => ({
           eleveId: l.eleveId,
-          valeur: l.valeur ?? 0,
+          valeur: l.valeur,
           absent: l.absent,
         }))
       );
-      showToast("Toutes les notes ont été enregistrées", "success");
-      const nouveauxStatuts: Record<string, StatutLigne> = {};
-      lignes.forEach((l) => {
-        nouveauxStatuts[l.eleveId] = "saved";
+      setStatuts((prev) => {
+        const next = { ...prev };
+        lignes.forEach((l) => {
+          next[l.eleveId] = "saved";
+        });
+        return next;
       });
-      setStatuts(nouveauxStatuts);
+      const n = lignes.filter(
+        (l) => l.absent || l.valeur !== null
+      ).length;
+      showToast(
+        n > 0
+          ? `${n} note${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""}`
+          : "Notes mises à jour",
+        "success"
+      );
     } catch (err: any) {
       showToast(
         err?.response?.data?.message || "Erreur lors de l'enregistrement",
@@ -659,20 +698,23 @@ export default function SaisieNotes() {
                             ...prev,
                             [ligne.eleveId]: formatValeurAffichage(nombre),
                           }));
-                          setLignes((prev) => {
-                            const nouvelles = prev.map((l) =>
-                              l.eleveId === ligne.eleveId
-                                ? { ...l, valeur: nombre }
-                                : l
+                          // Une saisie incomplète (« 12, ») n'a pas été
+                          // sauvegardée : on la valide ici, une seule fois.
+                          if (
+                            !ligne.absent &&
+                            (ligne.valeur !== nombre || /[.,]$/.test(texte))
+                          ) {
+                            const ligneMaj: LigneSaisie = {
+                              ...ligne,
+                              valeur: nombre,
+                            };
+                            setLignes((prev) =>
+                              prev.map((l) =>
+                                l.eleveId === ligne.eleveId ? ligneMaj : l
+                              )
                             );
-                            const maj = nouvelles.find(
-                              (l) => l.eleveId === ligne.eleveId
-                            );
-                            if (maj && !maj.absent) {
-                              planifierSauvegarde(maj);
-                            }
-                            return nouvelles;
-                          });
+                            planifierSauvegarde(ligneMaj);
+                          }
                         }}
                         onFocus={(e) => e.target.select()}
                         onKeyDown={(e) => handleKeyDown(e, index)}

@@ -298,7 +298,7 @@ export async function obtenirGrilleSaisie(
 export async function enregistrerNotes(
   classeId: string,
   devoirId: string,
-  notes: { eleveId: string; valeur: number; absent: boolean }[]
+  notes: { eleveId: string; valeur: number | null; absent: boolean }[]
 ): Promise<void> {
   await api.put(`/classes/${classeId}/devoirs/${devoirId}/notes`, { notes });
 }

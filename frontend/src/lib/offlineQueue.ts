@@ -9,7 +9,8 @@ export interface PendingNote {
   classeId: string;
   devoirId: string;
   eleveId: string;
-  valeur: number;
+  /** null = supprimer la note (champ vidé côté interface). */
+  valeur: number | null;
   absent: boolean;
   createdAt: number;
 }
