@@ -43,6 +43,7 @@ Créer une base PostgreSQL locale nommée `notes_moyenne` (ou ajuster `.env`).
 cd backend
 cp .env.example .env   # renseigner les identifiants de la base
 npm install
+npm run migration:run   # applique les migrations (voir plus bas)
 npm run dev             # démarre sur http://localhost:4000
 ```
 
@@ -62,6 +63,32 @@ npm run dev              # démarre sur http://localhost:3000
 4. `CINETPAY_RETURN_URL` peut pointer vers `http://localhost:3000/abonnement` en dev
 
 ⚠️ Le webhook (`/api/paiements/webhook-cinetpay`) revérifie toujours le paiement auprès de CinetPay avant d'activer un abonnement — ne jamais activer un abonnement sur la seule base du retour navigateur (`return_url`), qui peut être falsifié.
+
+Chaque paiement est suivi en base (`EN_ATTENTE`, `PAYE`, `ECHOUE`, `MONTANT_INVALIDE`) :
+un webhook rejoué par CinetPay ne prolonge donc **jamais** deux fois le même abonnement,
+et un paiement dont le montant diffère du prix du plan n'active rien.
+
+## Migrations de base de données
+
+Le schéma est versionné dans `backend/src/migrations/`. En développement,
+`synchronize` reste actif par défaut ; en production il est désactivé et les
+migrations prennent le relais :
+
+```bash
+cd backend
+npm run migration:show    # liste les migrations et leur état
+npm run migration:run     # applique les migrations en attente
+npm run migration:revert  # annule la dernière migration
+```
+
+Sans `DB_SYNCHRONIZE=true`, penser à `npm run migration:run` après chaque
+déploiement qui ajoute une migration.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` vérifie à chaque push sur `main` (et chaque pull
+request) : `tsc --noEmit` + build backend, `tsc --noEmit` + `next build`
+frontend. Aucun déploiement automatique n'est déclenché.
 
 ## Configuration Google OAuth (connexion en un clic)
 
@@ -84,11 +111,14 @@ npm run dev              # démarre sur http://localhost:3000
 - [x] Intégration paiement Mobile Money (CinetPay) et gestion des abonnements (gratuit / trimestriel / annuel)
 - [x] Rattachement Enseignant ↔ Matière (choix à l'inscription ou via /profil, forcé après connexion si absent — notamment pour les comptes créés via Google)
 - [x] Toute l'application (pas seulement la landing) harmonisée sur le thème "Luxe de Minuit" — obsidienne/champagne/ivoire, Playfair Display + Manrope
+- [x] Webhook CinetPay idempotent, montant encaissé vérifié, migrations TypeORM et CI GitHub Actions
+- [x] Tableau de bord : saisies en attente calculées sur les effectifs réels des classes
 
 ## Notes techniques
 
 - Un enseignant enseigne une seule matière (relation 1-1 `Enseignant ↔ Matiere`).
 - Le barème n'est pas fixé au niveau de la classe : chaque **devoir** a un `type` (`INTERROGATION` ou `DEVOIR`) qui détermine automatiquement son barème (/10 ou /20) et son coefficient (0,5 ou 1). Une classe peut donc mélanger interrogations et devoirs sur une même période.
 - Les notes /10 (interrogations) et /20 (devoirs) sont combinées **avec leurs valeurs brutes**, sans conversion d'échelle, dans le calcul de moyenne (décision explicite de Soro).
-- Le service worker (`frontend/public/sw.js`) ne fait que du cache de lecture en V1 ;
-  la saisie hors-ligne avec synchronisation est une amélioration future à évaluer.
+- Le service worker (`frontend/public/sw.js`) fait du cache de lecture ; la saisie
+  hors-ligne des notes est mise en file dans IndexedDB (`frontend/src/lib/offlineQueue.ts`)
+  et synchronisée au retour du réseau.
