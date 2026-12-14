@@ -26,6 +26,9 @@ const common = {
   type: "postgres" as const,
   logging: false,
   synchronize,
+  // En production, `synchronize` est coupé : les migrations s'appliquent au
+  // démarrage pour éviter un schéma en retard après un déploiement.
+  migrationsRun: !synchronize,
   entities: [
     Enseignant,
     Matiere,
