@@ -36,6 +36,10 @@ if (
 
 const app = express();
 
+// Derrière le proxy Render, req.ip doit être l'IP réelle du client.
+// Sans cela, tous les utilisateurs partagent le quota du proxy.
+app.set("trust proxy", 1);
+
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 const isProd = process.env.NODE_ENV === "production";
 
@@ -67,6 +71,12 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
+// Health check PUBLIC — monté avant le limiteur global pour que les sondes
+// Render ne consomment pas le quota des utilisateurs.
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
 // Rate-limit global (protection basique DDoS / abus)
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -76,13 +86,6 @@ const globalLimiter = rateLimit({
   message: { message: "Trop de requêtes. Réessaie plus tard." },
 });
 app.use(globalLimiter);
-
-// Health check PUBLIC — doit rester avant tout router protégé.
-// Les routers avec router.use(exigerAuthentification) interceptent
-// toutes les requêtes /api/* s'ils sont montés avant cette route.
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
 
 // Rate-limit strict sur les routes d'authentification
 const authLimiter = rateLimit({
@@ -95,13 +98,19 @@ const authLimiter = rateLimit({
 app.use("/api/auth", authLimiter);
 
 app.use("/api", authRouter);
+
+// Routers publics ou protégés route par route : ils doivent être montés
+// AVANT les routeurs qui font router.use(exigerAuthentification), sinon
+// ces derniers interceptent toutes les requêtes /api/* (matières, webhook).
+app.use("/api", matieresRouter);
+app.use("/api", abonnementsRouter);
+
+// Routeurs protégés en bloc (router.use(exigerAuthentification)).
 app.use("/api", classesRouter);
 app.use("/api", devoirsRouter);
 app.use("/api", periodesRouter);
 app.use("/api", importRouter);
 app.use("/api", exportRouter);
-app.use("/api", abonnementsRouter);
-app.use("/api", matieresRouter);
 app.use("/api", enseignantRouter);
 app.use("/api", notesRouter);
 

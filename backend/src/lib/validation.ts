@@ -82,7 +82,8 @@ export const schemaDevoir = z.object({
 
 export const schemaNoteLigne = z.object({
   eleveId: z.string().uuid("Identifiant élève invalide."),
-  valeur: z.number().min(0, "La note ne peut pas être négative."),
+  // null = supprimer la note existante (champ vidé côté interface).
+  valeur: z.number().min(0, "La note ne peut pas être négative.").nullable(),
   absent: z.boolean(),
 });
 

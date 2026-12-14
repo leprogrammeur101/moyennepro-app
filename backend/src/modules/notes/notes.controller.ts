@@ -1,6 +1,9 @@
-import { Router, Request, Response } from "express";
+import { Router, Response } from "express";
+import {
+  exigerAuthentification,
+  RequeteAuthentifiee,
+} from "../auth/auth.middleware";
 import { calculerResultatsClasse } from "./notes.service";
-import { exigerAuthentification } from "../auth/auth.middleware";
 
 export const notesRouter = Router();
 
@@ -8,14 +11,21 @@ export const notesRouter = Router();
 notesRouter.get(
   "/classes/:classeId/periodes/:periodeId/resultats",
   exigerAuthentification,
-  async (req: Request, res: Response) => {
-  try {
-    const { classeId, periodeId } = req.params;
-    const resultats = await calculerResultatsClasse(classeId, periodeId);
-    res.json(resultats);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Erreur lors du calcul des résultats" });
-  }
+  async (req: RequeteAuthentifiee, res: Response) => {
+    try {
+      const { classeId, periodeId } = req.params;
+      const resultats = await calculerResultatsClasse(
+        req.enseignantId!,
+        classeId,
+        periodeId
+      );
+      res.json(resultats);
+    } catch (err: any) {
+      if (err?.message === "Classe introuvable.") {
+        return res.status(404).json({ message: "Classe introuvable." });
+      }
+      console.error(err);
+      res.status(500).json({ message: "Erreur lors du calcul des résultats" });
+    }
   }
 );

@@ -6,7 +6,8 @@ import { obtenirDevoir } from "./devoirs.service";
 
 export interface SaisieNote {
   eleveId: string;
-  valeur: number;
+  /** null = supprimer la note (champ vidé côté interface). */
+  valeur: number | null;
   absent?: boolean;
 }
 
@@ -74,7 +75,16 @@ export async function enregistrerNotes(
 ): Promise<void> {
   const devoir = await obtenirDevoir(enseignantId, classeId, devoirId);
   const baremeMax = BAREME_MAX[devoir.type];
+  const eleveRepo = AppDataSource.getRepository(Eleve);
   const noteRepo = AppDataSource.getRepository(Note);
+
+  // Un eleveId doit appartenir à cette classe : empêche d'écrire une note
+  // sur l'élève d'un autre enseignant / d'une autre classe.
+  const eleves = await eleveRepo.find({
+    where: { classe: { id: classeId } },
+    select: { id: true },
+  });
+  const elevesDeLaClasse = new Set(eleves.map((e) => e.id));
 
   const existantes = await noteRepo.find({
     where: { devoir: { id: devoirId } },
@@ -83,9 +93,22 @@ export async function enregistrerNotes(
   const parEleve = new Map(existantes.map((n) => [n.eleve.id, n]));
 
   const aSauvegarder: Note[] = [];
+  const aSupprimer: Note[] = [];
 
   for (const saisie of saisies) {
+    if (!elevesDeLaClasse.has(saisie.eleveId)) {
+      throw new Error("Élève introuvable dans cette classe.");
+    }
+
     const absent = saisie.absent ?? false;
+    const noteExistante = parEleve.get(saisie.eleveId);
+
+    // Champ vidé et élève non absent → on supprime la note au lieu d'écrire 0.
+    if (!absent && saisie.valeur === null) {
+      if (noteExistante) aSupprimer.push(noteExistante);
+      continue;
+    }
+
     const valeur = absent ? 0 : Number(saisie.valeur);
 
     if (!absent && (Number.isNaN(valeur) || valeur < 0 || valeur > baremeMax)) {
@@ -94,7 +117,7 @@ export async function enregistrerNotes(
       );
     }
 
-    let note = parEleve.get(saisie.eleveId);
+    let note = noteExistante;
     if (!note) {
       note = noteRepo.create({
         devoir: { id: devoirId } as any,
@@ -106,6 +129,9 @@ export async function enregistrerNotes(
     aSauvegarder.push(note);
   }
 
+  if (aSupprimer.length > 0) {
+    await noteRepo.remove(aSupprimer);
+  }
   if (aSauvegarder.length > 0) {
     await noteRepo.save(aSauvegarder);
   }

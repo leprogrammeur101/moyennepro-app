@@ -3,6 +3,7 @@ import { Classe } from "../../entities/Classe";
 import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
+import { obtenirClasse } from "../classes/classes.service";
 
 export interface ResultatEleve {
   eleveId: string;
@@ -37,9 +38,13 @@ function calculerMoyenne(notes: Note[]): number | null {
 }
 
 export async function calculerResultatsClasse(
+  enseignantId: string,
   classeId: string,
   periodeId: string
 ): Promise<ResultatClasse> {
+  // Vérifie que la classe appartient bien à l'enseignant connecté.
+  await obtenirClasse(enseignantId, classeId);
+
   const eleveRepo = AppDataSource.getRepository(Eleve);
   const noteRepo = AppDataSource.getRepository(Note);
 

@@ -26,7 +26,11 @@ export async function genererPdfResultats(
   const enseignantRepo = AppDataSource.getRepository(Enseignant);
   const enseignant = await enseignantRepo.findOne({ where: { id: enseignantId } });
 
-  const resultats = await calculerResultatsClasse(classeId, periodeId);
+  const resultats = await calculerResultatsClasse(
+    enseignantId,
+    classeId,
+    periodeId
+  );
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 40, size: "A4" });
