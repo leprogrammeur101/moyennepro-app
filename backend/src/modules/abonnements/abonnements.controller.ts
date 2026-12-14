@@ -50,15 +50,24 @@ abonnementsRouter.post(
 // La confirmation revérifie toujours le paiement auprès de CinetPay
 // (voir confirmerPaiement) avant d'activer quoi que ce soit.
 abonnementsRouter.post("/paiements/webhook-cinetpay", async (req: Request, res: Response) => {
+  const transactionId = req.body?.cpm_trans_id || req.body?.transaction_id;
+  if (!transactionId || typeof transactionId !== "string") {
+    return res.status(400).send("transaction_id manquant");
+  }
+
   try {
-    const transactionId = req.body.cpm_trans_id || req.body.transaction_id;
-    if (!transactionId) {
-      return res.status(400).send("transaction_id manquant");
+    const resultat = await confirmerPaiement(transactionId);
+
+    // Transaction inconnue : inutile que CinetPay réessaie indéfiniment.
+    if (resultat === "INCONNU") {
+      console.warn(`Webhook CinetPay : transaction inconnue ${transactionId}`);
+      return res.status(200).send("IGNORE");
     }
-    await confirmerPaiement(transactionId);
+
     res.status(200).send("OK");
-  } catch (err) {
+  } catch (err: any) {
     console.error("Erreur webhook CinetPay :", err);
-    res.status(500).send("Erreur");
+    // 500 volontaire : CinetPay rejouera le webhook (idempotence garantie).
+    res.status(err?.statusCode && err.statusCode < 500 ? err.statusCode : 500).send("Erreur");
   }
 });

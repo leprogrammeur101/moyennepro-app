@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
+import { join } from "path";
 import * as dotenv from "dotenv";
 import { Enseignant } from "./entities/Enseignant";
 import { Matiere } from "./entities/Matiere";
@@ -37,7 +38,9 @@ const common = {
     Paiement,
     ExportCompteur,
   ],
-  migrations: ["src/migrations/*.ts"],
+  // Résolu via __dirname pour fonctionner aussi bien en `ts-node` (src)
+  // qu'en production (dist/migrations/*.js).
+  migrations: [join(__dirname, "migrations", "*.{ts,js}")],
 };
 
 /**

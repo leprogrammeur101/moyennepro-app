@@ -1,6 +1,6 @@
 import { AppDataSource } from "../../data-source";
 import { Abonnement, PlanAbonnement, StatutAbonnement } from "../../entities/Abonnement";
-import { Paiement } from "../../entities/Paiement";
+import { Paiement, StatutPaiement } from "../../entities/Paiement";
 import { initierPaiementCinetPay, verifierPaiementCinetPay } from "./cinetpay.client";
 import { ExportCompteur } from "../../entities/ExportCompteur";
 
@@ -101,41 +101,162 @@ export async function initierSouscription(
       montant,
       methode: "Mobile Money (CinetPay)",
       reference_transaction: transactionId,
+      statut: StatutPaiement.EN_ATTENTE,
     })
   );
 
   return { paymentUrl };
 }
 
+/** Erreur métier portant un code HTTP, pour les routes de paiement. */
+export class ErreurPaiement extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: number = 400
+  ) {
+    super(message);
+    this.name = "ErreurPaiement";
+  }
+}
+
+export type ResultatConfirmation =
+  | "PAYE"
+  | "DEJA_PAYE"
+  | "EN_ATTENTE"
+  | "REFUSE"
+  | "MONTANT_INVALIDE"
+  | "INCONNU";
+
+const JOUR_MS = 24 * 60 * 60 * 1000;
+
+function ajouterJours(base: Date, jours: number): Date {
+  return new Date(base.getTime() + jours * JOUR_MS);
+}
+
+/** Lit une colonne `date` TypeORM ("2026-12-20") comme un instant UTC. */
+function lireDateColonne(valeur?: string | null): Date | null {
+  if (!valeur) return null;
+  const date = new Date(`${String(valeur).slice(0, 10)}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Applique un statut "non payant" sans jamais écraser un paiement déjà PAYE.
+ */
+async function marquerPaiement(
+  transactionId: string,
+  statut: StatutPaiement,
+  montantRecu: number | null
+): Promise<void> {
+  await AppDataSource.getRepository(Paiement).update(
+    {
+      reference_transaction: transactionId,
+      statut: StatutPaiement.EN_ATTENTE,
+    },
+    { statut, montant_recu: montantRecu }
+  );
+}
+
 /**
  * Appelé par le webhook CinetPay. Revérifie systématiquement le statut
  * auprès de CinetPay (jamais de confiance dans le corps brut du webhook,
  * qui peut être falsifié) avant d'activer l'abonnement.
+ *
+ * Idempotent : CinetPay peut rejouer plusieurs fois le même webhook, un
+ * paiement déjà PAYE ne prolonge jamais l'abonnement une seconde fois.
  */
-export async function confirmerPaiement(transactionId: string): Promise<void> {
+export async function confirmerPaiement(
+  transactionId: string
+): Promise<ResultatConfirmation> {
   const paiementRepo = AppDataSource.getRepository(Paiement);
-  const paiement = await paiementRepo.findOne({
+
+  const existant = await paiementRepo.findOne({
     where: { reference_transaction: transactionId },
-    relations: { abonnement: true },
   });
-  if (!paiement) {
-    throw new Error("Paiement introuvable pour cette transaction.");
-  }
+  if (!existant) return "INCONNU";
+  if (existant.statut === StatutPaiement.PAYE) return "DEJA_PAYE";
 
+  // Revérification réseau hors transaction : on ne garde pas de verrou
+  // pendant l'appel HTTP à CinetPay.
   const verification = await verifierPaiementCinetPay(transactionId);
-  if (verification.statut !== "ACCEPTE") {
-    return; // refusé ou toujours en attente : on ne fait rien
+
+  if (verification.statut === "EN_ATTENTE") return "EN_ATTENTE";
+
+  if (verification.statut === "REFUSE") {
+    await marquerPaiement(transactionId, StatutPaiement.ECHOUE, null);
+    return "REFUSE";
   }
 
-  const abonnementRepo = AppDataSource.getRepository(Abonnement);
-  const abonnement = paiement.abonnement;
-  const dureeJours = DUREE_JOURS[abonnement.plan] ?? 0;
-  const dateFin = new Date();
-  dateFin.setDate(dateFin.getDate() + dureeJours);
+  const montantAttendu = Number(existant.montant);
+  const montantRecu = Number(verification.montant);
+  if (!Number.isFinite(montantRecu) || montantRecu !== montantAttendu) {
+    // Paiement accepté par CinetPay mais pour un autre montant : on
+    // n'active rien et on trace pour investigation.
+    console.error(
+      `Paiement ${transactionId} : montant reçu ${verification.montant} ≠ attendu ${montantAttendu}.`
+    );
+    await marquerPaiement(
+      transactionId,
+      StatutPaiement.MONTANT_INVALIDE,
+      Number.isFinite(montantRecu) ? montantRecu : null
+    );
+    return "MONTANT_INVALIDE";
+  }
 
-  abonnement.statut = StatutAbonnement.ACTIF;
-  abonnement.date_fin = dateFin.toISOString().slice(0, 10);
-  await abonnementRepo.save(abonnement);
+  return AppDataSource.transaction(async (manager) => {
+    const repo = manager.getRepository(Paiement);
+
+    // On verrouille la ligne d'abonnement (et non celle du paiement) :
+    // PostgreSQL interdit `FOR UPDATE` sur le côté nullable d'un LEFT JOIN,
+    // et deux webhooks concurrents du même abonnement se sérialisent ici.
+    const base = await repo.findOne({
+      where: { reference_transaction: transactionId },
+      relations: { abonnement: true },
+    });
+    if (!base) return "INCONNU";
+
+    const abonnementRepo = manager.getRepository(Abonnement);
+    const abonnement = await abonnementRepo.findOne({
+      where: { id: base.abonnement.id },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (!abonnement) return "INCONNU";
+
+    // Relecture du paiement après acquisition du verrou : si un webhook
+    // concurrent l'a déjà réglé, on s'arrête là.
+    const paiement = await repo.findOne({
+      where: { reference_transaction: transactionId },
+    });
+    if (!paiement) return "INCONNU";
+    if (paiement.statut === StatutPaiement.PAYE) return "DEJA_PAYE";
+
+    const dureeJours = DUREE_JOURS[abonnement.plan] ?? 0;
+    if (dureeJours <= 0) {
+      throw new ErreurPaiement("Plan payant inconnu pour ce paiement.", 400);
+    }
+
+    // Renouvellement : on prolonge à partir de la fin en cours si elle est
+    // encore future, sinon à partir d'aujourd'hui.
+    const maintenant = new Date();
+    const finActuelle = lireDateColonne(abonnement.date_fin);
+    const baseDate =
+      finActuelle && finActuelle.getTime() > maintenant.getTime()
+        ? finActuelle
+        : maintenant;
+
+    abonnement.statut = StatutAbonnement.ACTIF;
+    abonnement.date_fin = ajouterJours(baseDate, dureeJours)
+      .toISOString()
+      .slice(0, 10);
+    await abonnementRepo.save(abonnement);
+
+    paiement.statut = StatutPaiement.PAYE;
+    paiement.montant_recu = montantRecu;
+    paiement.date_confirmation = new Date();
+    await repo.save(paiement);
+
+    return "PAYE";
+  });
 }
 
 // ========== LIMITES PAR PLAN ==========
