@@ -18,7 +18,7 @@ import { useToast } from "../../components/Toast";
 export default function ResultatsClasse() {
   useRequireAuth();
   const router = useRouter();
-  const { classeId } = router.query;
+  const { classeId, periodeId: periodeIdQuery } = router.query;
 
   const [periodes, setPeriodes] = useState<Periode[]>([]);
   const [periodeId, setPeriodeId] = useState("");
@@ -32,9 +32,16 @@ export default function ResultatsClasse() {
   useEffect(() => {
     listerPeriodes().then((liste) => {
       setPeriodes(liste);
-      if (liste.length > 0) setPeriodeId(liste[0].id);
+      if (liste.length === 0) return;
+
+      // Priorité : query ?periodeId=… si valide, sinon première période
+      const depuisQuery =
+        typeof periodeIdQuery === "string"
+          ? liste.find((p) => p.id === periodeIdQuery)
+          : undefined;
+      setPeriodeId(depuisQuery?.id || liste[0].id);
     });
-  }, []);
+  }, [periodeIdQuery]);
 
   useEffect(() => {
     if (!classeId || !periodeId) return;
@@ -132,7 +139,7 @@ export default function ResultatsClasse() {
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour href={hrefRetour} label="Retour à la classe" />
           <p className="text-sm text-ivoire/50">
-            Aucune période créée pour l'instant — crée-en une depuis la
+            Aucune période créée pour l&apos;instant — crée-en une depuis la
             page de la classe.
           </p>
         </main>
