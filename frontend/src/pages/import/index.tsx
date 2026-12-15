@@ -95,6 +95,14 @@ export default function ImportExcel() {
       );
       return;
     }
+
+    if (mode === "existante") {
+      const ok = window.confirm(
+        "L'import va remplacer entièrement la liste d'élèves actuelle de cette classe (ainsi que leurs notes). Continuer ?"
+      );
+      if (!ok) return;
+    }
+
     setErreur(null);
     setChargement(true);
     try {
@@ -159,17 +167,23 @@ export default function ImportExcel() {
             )}
 
             {mode === "existante" ? (
-              <select
-                value={classeSelectionnee}
-                onChange={(e) => setClasseSelectionnee(e.target.value)}
-                className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
-              >
-                {classesExistantes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom} ({c.niveau}, {c.annee_scolaire})
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  value={classeSelectionnee}
+                  onChange={(e) => setClasseSelectionnee(e.target.value)}
+                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
+                >
+                  {classesExistantes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom} ({c.niveau}, {c.annee_scolaire})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-champagne/80 leading-relaxed">
+                  Attention : l&apos;import remplacera toute la liste d&apos;élèves
+                  actuelle de cette classe (et leurs notes éventuelles).
+                </p>
+              </>
             ) : (
               <>
                 <input
@@ -249,6 +263,13 @@ export default function ImportExcel() {
               </p>
             )}
 
+            {mode === "existante" && (
+              <p className="text-sm text-champagne/90 mb-3 rounded-xl border border-champagne/20 bg-champagne/5 px-3 py-2">
+                La liste actuelle des élèves de cette classe sera entièrement
+                remplacée (notes associées comprises).
+              </p>
+            )}
+
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
               <div className="flex-1">
                 <label className="text-xs text-ivoire/50 block mb-1">
@@ -259,7 +280,6 @@ export default function ImportExcel() {
                   onChange={(e) => {
                     const v = e.target.value;
                     setColonneNomChoisie(v);
-                    // Si on était en mode combiné, garder prénom synchronisé
                     if (modeCombine || colonnePrenomChoisie === colonneNomChoisie) {
                       setColonnePrenomChoisie(v);
                     }
@@ -312,14 +332,6 @@ export default function ImportExcel() {
               </div>
             </div>
 
-            {modeCombine && (
-              <p className="text-xs text-ivoire/45 mb-3">
-                Astuce : tu peux forcer deux colonnes séparées en changeant
-                manuellement « Colonne Nom » puis en désélectionnant le mode
-                combiné (choisis une autre colonne pour le prénom si besoin).
-              </p>
-            )}
-
             <div className="overflow-x-auto mb-4">
               <table className="w-full text-sm border border-champagne/10 bg-obsidienne-light rounded-2xl overflow-hidden">
                 <thead>
@@ -365,7 +377,11 @@ export default function ImportExcel() {
                 disabled={chargement}
                 className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
               >
-                {chargement ? "Import…" : "Confirmer l'import"}
+                {chargement
+                  ? "Import…"
+                  : mode === "existante"
+                    ? "Remplacer et importer"
+                    : "Confirmer l'import"}
               </button>
               <button
                 onClick={() => setEtape("infos")}
