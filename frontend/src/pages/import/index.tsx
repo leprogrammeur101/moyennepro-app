@@ -7,6 +7,7 @@ import {
   ApercuColonnes,
   Classe,
   CibleImport,
+  ModeImport,
 } from "../../lib/api";
 import { useRequireAuth } from "../../lib/useAuth";
 import Navbar from "../../components/Navbar";
@@ -33,6 +34,7 @@ export default function ImportExcel() {
   const [colonneNomChoisie, setColonneNomChoisie] = useState("");
   const [colonnePrenomChoisie, setColonnePrenomChoisie] = useState("");
   const [colonneMatriculeChoisie, setColonneMatriculeChoisie] = useState("");
+  const [modeImport, setModeImport] = useState<ModeImport>("fusion");
 
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -96,9 +98,9 @@ export default function ImportExcel() {
       return;
     }
 
-    if (mode === "existante") {
+    if (mode === "existante" && modeImport === "remplacer") {
       const ok = window.confirm(
-        "L'import va remplacer entièrement la liste d'élèves actuelle de cette classe (ainsi que leurs notes). Continuer ?"
+        "Mode remplacement : toute la liste actuelle et les notes associées seront effacées, puis remplacées par le fichier. Continuer ?"
       );
       if (!ok) return;
     }
@@ -111,7 +113,8 @@ export default function ImportExcel() {
         colonneNomChoisie,
         colonnePrenomChoisie,
         cible,
-        colonneMatriculeChoisie || null
+        colonneMatriculeChoisie || null,
+        mode === "existante" ? modeImport : "fusion"
       );
       router.push(`/classes/${resultat.classe.id}`);
     } catch (err: any) {
@@ -179,10 +182,42 @@ export default function ImportExcel() {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-champagne/80 leading-relaxed">
-                  Attention : l&apos;import remplacera toute la liste d&apos;élèves
-                  actuelle de cette classe (et leurs notes éventuelles).
-                </p>
+
+                <div className="space-y-2 rounded-xl border border-champagne/15 p-3">
+                  <p className="text-xs text-ivoire/60 font-medium">
+                    Que faire des élèves déjà présents ?
+                  </p>
+                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={modeImport === "fusion"}
+                      onChange={() => setModeImport("fusion")}
+                      className="accent-champagne mt-0.5"
+                    />
+                    <span>
+                      <span className="text-ivoire/90">Fusionner</span>
+                      <span className="block text-xs text-ivoire/50">
+                        Même nom (ou matricule) → on garde l&apos;élève et ses
+                        notes. Nouveaux ajoutés, absents du fichier retirés.
+                      </span>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 text-sm cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={modeImport === "remplacer"}
+                      onChange={() => setModeImport("remplacer")}
+                      className="accent-champagne mt-0.5"
+                    />
+                    <span>
+                      <span className="text-ivoire/90">Tout remplacer</span>
+                      <span className="block text-xs text-ivoire/50">
+                        Efface la liste actuelle et les notes, puis importe le
+                        fichier.
+                      </span>
+                    </span>
+                  </label>
+                </div>
               </>
             ) : (
               <>
@@ -264,9 +299,20 @@ export default function ImportExcel() {
             )}
 
             {mode === "existante" && (
-              <p className="text-sm text-champagne/90 mb-3 rounded-xl border border-champagne/20 bg-champagne/5 px-3 py-2">
-                La liste actuelle des élèves de cette classe sera entièrement
-                remplacée (notes associées comprises).
+              <p className="text-sm mb-3 rounded-xl border border-champagne/20 bg-champagne/5 px-3 py-2 text-ivoire/80">
+                {modeImport === "fusion" ? (
+                  <>
+                    <strong className="text-champagne">Fusion</strong> : les
+                    élèves reconnus (même nom ou matricule) gardent leurs notes.
+                    Les nouveaux sont ajoutés ; ceux absents du fichier sont
+                    retirés.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-champagne">Remplacement</strong> :
+                    toute la liste et les notes actuelles seront effacées.
+                  </>
+                )}
               </p>
             )}
 
@@ -379,9 +425,11 @@ export default function ImportExcel() {
               >
                 {chargement
                   ? "Import…"
-                  : mode === "existante"
-                    ? "Remplacer et importer"
-                    : "Confirmer l'import"}
+                  : mode === "existante" && modeImport === "fusion"
+                    ? "Fusionner et importer"
+                    : mode === "existante" && modeImport === "remplacer"
+                      ? "Remplacer et importer"
+                      : "Confirmer l'import"}
               </button>
               <button
                 onClick={() => setEtape("infos")}

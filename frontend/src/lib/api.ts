@@ -352,17 +352,29 @@ export type CibleImport =
   | { classeId: string }
   | { donneesClasse: DonneesNouvelleClasse };
 
+export type ModeImport = "fusion" | "remplacer";
+
+export interface ResultatImport {
+  classe: Classe;
+  nombreElevesImportes: number;
+  nombreConserves?: number;
+  nombreAjoutes?: number;
+  nombreSupprimes?: number;
+}
+
 export async function confirmerImportExcel(
   fichier: File,
   colonneNom: string,
   colonnePrenom: string,
   cible: CibleImport,
-  colonneMatricule?: string | null
-): Promise<{ classe: Classe; nombreElevesImportes: number }> {
+  colonneMatricule?: string | null,
+  mode: ModeImport = "fusion"
+): Promise<ResultatImport> {
   const formData = new FormData();
   formData.append("fichier", fichier);
   formData.append("colonneNom", colonneNom);
   formData.append("colonnePrenom", colonnePrenom);
+  formData.append("mode", mode);
   if (colonneMatricule) {
     formData.append("colonneMatricule", colonneMatricule);
   }
