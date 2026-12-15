@@ -27,15 +27,65 @@ export type CibleImport =
   | { classeId: string }
   | { donneesClasse: DonneesClasse };
 
+function normaliserTexte(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function normaliserCleNom(nom: string, prenom: string): string {
-  const n = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  return `${n(nom)}|${n(prenom)}`;
+  return `${normaliserTexte(nom)}|${normaliserTexte(prenom)}`;
+}
+
+interface LigneFichier {
+  index: number; // 1-based pour les messages
+  nom: string;
+  prenom: string;
+  matricule?: string;
+  cleNom: string;
+}
+
+function preparerLignesFichier(
+  elevesExtraits: { nom: string; prenom: string; matricule?: string }[]
+): LigneFichier[] {
+  const vusMatricules = new Map<string, number>(); // matricule → index ligne
+  const lignes: LigneFichier[] = [];
+
+  for (let i = 0; i < elevesExtraits.length; i++) {
+    const e = elevesExtraits[i];
+    const index = i + 1;
+    let matricule: string | undefined;
+    try {
+      matricule = normaliserMatricule(e.matricule);
+    } catch {
+      throw new Error(
+        `Ligne ${index} (${e.nom} ${e.prenom}) : matricule invalide « ${e.matricule} ». Format attendu : 8 chiffres + 1 lettre (ex. 12345678A).`
+      );
+    }
+
+    if (matricule) {
+      const premiere = vusMatricules.get(matricule);
+      if (premiere !== undefined) {
+        throw new Error(
+          `Matricule en double dans le fichier : « ${matricule} » (lignes ${premiere} et ${index}).`
+        );
+      }
+      vusMatricules.set(matricule, index);
+    }
+
+    lignes.push({
+      index,
+      nom: e.nom,
+      prenom: e.prenom,
+      matricule,
+      cleNom: normaliserCleNom(e.nom, e.prenom),
+    });
+  }
+
+  return lignes;
 }
 
 export async function importerDepuisExcel(
@@ -68,52 +118,25 @@ export async function importerDepuisExcel(
     );
   }
 
+  const lignes = preparerLignesFichier(elevesExtraits);
   const repo = AppDataSource.getRepository(Eleve);
-  const existants = await repo.find({ where: { classe: { id: classe.id } } });
+  const existants = await repo.find({
+    where: { classe: { id: classe.id } },
+    order: { nom: "ASC", prenom: "ASC" },
+  });
 
-  // ——— Mode remplacer : tout effacer puis tout réinsérer ———————————————
+  // ——— Mode remplacer ————————————————————————————————————————————————
   if (mode === "remplacer") {
     if (existants.length > 0) {
       await repo.remove(existants);
     }
 
-    const vusDansFichier = new Set<string>();
-    const elevesNormalises: {
-      nom: string;
-      prenom: string;
-      matricule?: string;
-    }[] = [];
-
-    for (let i = 0; i < elevesExtraits.length; i++) {
-      const e = elevesExtraits[i];
-      let matricule: string | undefined;
-      try {
-        matricule = normaliserMatricule(e.matricule);
-      } catch {
-        throw new Error(
-          `Ligne ${i + 1} (${e.nom} ${e.prenom}) : matricule invalide « ${e.matricule} ». Format attendu : 8 chiffres + 1 lettre (ex. 12345678A).`
-        );
-      }
-      if (matricule) {
-        if (vusDansFichier.has(matricule)) {
-          throw new Error(
-            `Matricule en double dans le fichier : « ${matricule} ».`
-          );
-        }
-        vusDansFichier.add(matricule);
-      }
-      elevesNormalises.push({
-        nom: e.nom,
-        prenom: e.prenom,
-        matricule,
-      });
-    }
-
-    const eleves = elevesNormalises.map((e) =>
+    // Homonymes autorisés : ce sont des personnes distinctes
+    const eleves = lignes.map((l) =>
       repo.create({
-        nom: e.nom,
-        prenom: e.prenom,
-        matricule: e.matricule,
+        nom: l.nom,
+        prenom: l.prenom,
+        matricule: l.matricule,
         classe,
       })
     );
@@ -128,81 +151,104 @@ export async function importerDepuisExcel(
     };
   }
 
-  // ——— Mode fusion (défaut) : apparier, conserver notes, sync liste ————
+  // ——— Mode fusion : appariement tolérant aux homonymes ————————————————
 
-  // Index des élèves déjà en classe
+  // Index par matricule (unique) et par nom+prénom (liste ordonnée)
   const parMatricule = new Map<string, Eleve>();
-  const parNomPrenom = new Map<string, Eleve>();
+  const parNomPrenom = new Map<string, Eleve[]>();
   for (const e of existants) {
     if (e.matricule) parMatricule.set(e.matricule, e);
-    parNomPrenom.set(normaliserCleNom(e.nom, e.prenom), e);
+    const cle = normaliserCleNom(e.nom, e.prenom);
+    const liste = parNomPrenom.get(cle) ?? [];
+    liste.push(e);
+    parNomPrenom.set(cle, liste);
   }
 
-  const vusDansFichier = new Set<string>(); // matricules du fichier
-  const clesNomVues = new Set<string>();
-  const elevesReconnus = new Set<string>(); // ids des existants matchés
-  const aAjouter: { nom: string; prenom: string; matricule?: string }[] = [];
+  // File d'attente par clé de nom : candidats pas encore appariés
+  // (copie mutable pour pouvoir « consommer » un candidat à la fois)
+  const fileHomonymes = new Map<string, Eleve[]>();
+  for (const [cle, liste] of parNomPrenom) {
+    fileHomonymes.set(cle, [...liste]);
+  }
+
+  const elevesReconnus = new Set<string>();
   const aMettreAJour: Eleve[] = [];
+  const aAjouter: { nom: string; prenom: string; matricule?: string }[] = [];
 
-  for (let i = 0; i < elevesExtraits.length; i++) {
-    const e = elevesExtraits[i];
-    let matricule: string | undefined;
-    try {
-      matricule = normaliserMatricule(e.matricule);
-    } catch {
-      throw new Error(
-        `Ligne ${i + 1} (${e.nom} ${e.prenom}) : matricule invalide « ${e.matricule} ». Format attendu : 8 chiffres + 1 lettre (ex. 12345678A).`
-      );
-    }
-
-    if (matricule) {
-      if (vusDansFichier.has(matricule)) {
-        throw new Error(
-          `Matricule en double dans le fichier : « ${matricule} ».`
-        );
-      }
-      vusDansFichier.add(matricule);
-    }
-
-    const cleNom = normaliserCleNom(e.nom, e.prenom);
-    if (clesNomVues.has(cleNom) && !matricule) {
-      // Doublon purement nominatif dans le fichier sans matricule pour départager
-      throw new Error(
-        `Élève en double dans le fichier : « ${e.nom} ${e.prenom} ».`
-      );
-    }
-    clesNomVues.add(cleNom);
-
-    // 1) Match par matricule si disponible
+  for (const ligne of lignes) {
     let existant: Eleve | undefined;
-    if (matricule && parMatricule.has(matricule)) {
-      existant = parMatricule.get(matricule);
+
+    // 1) Match prioritaire par matricule
+    if (ligne.matricule) {
+      existant = parMatricule.get(ligne.matricule);
+      if (existant) {
+        // Retirer de la file d'homonymes pour ne pas le réutiliser
+        const file = fileHomonymes.get(normaliserCleNom(existant.nom, existant.prenom));
+        if (file) {
+          const idx = file.findIndex((x) => x.id === existant!.id);
+          if (idx >= 0) file.splice(idx, 1);
+        }
+      }
     }
-    // 2) Sinon match par nom + prénom
-    if (!existant && parNomPrenom.has(cleNom)) {
-      existant = parNomPrenom.get(cleNom);
+
+    // 2) Sinon, prendre le prochain homonyme disponible (ordre stable)
+    //    → permet de conserver les notes même avec 2 « Koné Fanta »
+    if (!existant) {
+      const file = fileHomonymes.get(ligne.cleNom);
+      if (file && file.length > 0) {
+        // Si la ligne a un matricule et qu'un candidat en file en a un différent,
+        // on saute ceux déjà « réservés » par un autre matricule…
+        // Ici on prend simplement le premier non encore reconnu.
+        const idx = file.findIndex((c) => !elevesReconnus.has(c.id));
+        if (idx >= 0) {
+          existant = file[idx];
+          file.splice(idx, 1);
+        }
+      }
     }
 
     if (existant) {
       elevesReconnus.add(existant.id);
-      // Met à jour le matricule s'il manquait et que le fichier en fournit un
-      if (matricule && !existant.matricule) {
-        existant.matricule = matricule;
-        aMettreAJour.push(existant);
+
+      let modifie = false;
+      // Complète le matricule s'il manquait
+      if (ligne.matricule && !existant.matricule) {
+        // Vérifie qu'aucun autre élève n'a déjà ce matricule
+        const conflit = parMatricule.get(ligne.matricule);
+        if (conflit && conflit.id !== existant.id) {
+          throw new Error(
+            `Le matricule « ${ligne.matricule} » (ligne ${ligne.index}, ${ligne.nom} ${ligne.prenom}) est déjà attribué à « ${conflit.nom} ${conflit.prenom} ».`
+          );
+        }
+        existant.matricule = ligne.matricule;
+        parMatricule.set(ligne.matricule, existant);
+        modifie = true;
       }
-      // Met à jour l'orthographe nom/prénom si légère différence de casse/accents
-      // (on garde l'id → les notes restent liées)
-      if (existant.nom !== e.nom || existant.prenom !== e.prenom) {
-        existant.nom = e.nom;
-        existant.prenom = e.prenom;
-        if (!aMettreAJour.includes(existant)) aMettreAJour.push(existant);
+      // Aligne l'orthographe affichée (casse / accents) sans changer l'id
+      if (existant.nom !== ligne.nom || existant.prenom !== ligne.prenom) {
+        existant.nom = ligne.nom;
+        existant.prenom = ligne.prenom;
+        modifie = true;
       }
+      if (modifie) aMettreAJour.push(existant);
     } else {
-      aAjouter.push({ nom: e.nom, prenom: e.prenom, matricule });
+      // Nouvel élève — y compris homonyme supplémentaire
+      if (ligne.matricule && parMatricule.has(ligne.matricule)) {
+        // Matricule déjà pris par un élève non consommé (ne devrait pas arriver)
+        const autre = parMatricule.get(ligne.matricule)!;
+        throw new Error(
+          `Le matricule « ${ligne.matricule} » (ligne ${ligne.index}) est déjà utilisé par « ${autre.nom} ${autre.prenom} ».`
+        );
+      }
+      aAjouter.push({
+        nom: ligne.nom,
+        prenom: ligne.prenom,
+        matricule: ligne.matricule,
+      });
     }
   }
 
-  // Élèves en base absents du fichier → à supprimer (et leurs notes via CASCADE)
+  // Élèves en base non appariés → absents du fichier → suppression
   const aSupprimer = existants.filter((e) => !elevesReconnus.has(e.id));
 
   if (aMettreAJour.length > 0) {
@@ -225,7 +271,7 @@ export async function importerDepuisExcel(
 
   return {
     classe,
-    nombreElevesImportes: elevesExtraits.length,
+    nombreElevesImportes: lignes.length,
     nombreConserves: elevesReconnus.size,
     nombreAjoutes: aAjouter.length,
     nombreSupprimes: aSupprimer.length,
