@@ -116,3 +116,42 @@ export async function synchroniserNotesDevoir(
 
   return { synced, errors };
 }
+
+export async function listerNotesPourClasse(
+  classeId: string
+): Promise<PendingNote[]> {
+  const all = await listerNotesEnAttente();
+  return all.filter((n) => n.classeId === classeId);
+}
+
+/**
+ * Synchronise toutes les notes en attente d'une classe (tous devoirs).
+ * Mêmes règles que synchroniserNotesDevoir : succès → retirée de la file ;
+ * erreur 4xx → retirée et signalée ; erreur réseau/5xx → on s'arrête.
+ */
+export async function synchroniserNotesClasse(
+  classeId: string,
+  envoyer: (note: PendingNote) => Promise<void>
+): Promise<{ synced: PendingNote[]; errors: PendingNote[] }> {
+  const pending = await listerNotesPourClasse(classeId);
+  const synced: PendingNote[] = [];
+  const errors: PendingNote[] = [];
+
+  for (const note of pending) {
+    try {
+      await envoyer(note);
+      await supprimerNoteEnAttente(note.id);
+      synced.push(note);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status && status >= 400 && status < 500) {
+        await supprimerNoteEnAttente(note.id);
+        errors.push(note);
+        continue;
+      }
+      break;
+    }
+  }
+
+  return { synced, errors };
+}

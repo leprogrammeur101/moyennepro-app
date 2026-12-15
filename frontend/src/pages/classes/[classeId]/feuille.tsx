@@ -12,6 +12,14 @@ import {
   FeuilleLigne,
 } from "../../../lib/api";
 import { useRequireAuth } from "../../../lib/useAuth";
+import {
+  ajouterNoteEnAttente,
+  supprimerNoteEnAttente,
+  makeNoteId,
+  listerNotesPourClasse,
+  synchroniserNotesClasse,
+  PendingNote,
+} from "../../../lib/offlineQueue";
 import { usePeriode } from "../../../lib/periode";
 import { formaterRang } from "../../../lib/rang";
 import Navbar from "../../../components/Navbar";
@@ -41,6 +49,10 @@ function interpreter(
   if (!Number.isFinite(n) || n < 0) throw new Error("Note invalide.");
   if (n > baremeMax) throw new Error(`La note maximale est ${baremeMax}.`);
   return { valeur: Math.round(n * 100) / 100, absent: false };
+}
+
+function texteEnAttente(n: { valeur: number | null; absent: boolean }): string {
+  return n.absent ? "A" : n.valeur === null ? "" : formater(n.valeur);
 }
 
 function signe(n: number): string {
@@ -337,6 +349,10 @@ export default function FeuilleDeNotes() {
   const [statut, setStatut] = useState<Statut>("ok");
   const [cibleAjustement, setCibleAjustement] = useState<CibleAjustement | null>(null);
   const [enregistrementAjustement, setEnregistrementAjustement] = useState(false);
+  // Notes saisies hors connexion, gardées sur l'appareil : texte affiché par cellule
+  const [enAttente, setEnAttente] = useState<Record<string, string>>({});
+  const [enLigne, setEnLigne] = useState(true);
+  const syncEnCours = useRef(false);
   const [groupeOuvert, setGroupeOuvert] = useState(false);
   const [creationGroupe, setCreationGroupe] = useState(false);
   // Texte en cours de saisie, par cellule (écrase la valeur serveur tant que non enregistré)
@@ -373,6 +389,81 @@ export default function FeuilleDeNotes() {
     };
   }, [classeId, periodeId]);
 
+  const lancerSync = useCallback(async () => {
+    if (!classeId || syncEnCours.current || !navigator.onLine) return;
+    syncEnCours.current = true;
+    try {
+      const { synced, errors } = await synchroniserNotesClasse(
+        classeId as string,
+        async (n: PendingNote) => {
+          await enregistrerCellules(classeId as string, [
+            { devoirId: n.devoirId, eleveId: n.eleveId, valeur: n.valeur, absent: n.absent },
+          ]);
+        }
+      );
+      if (synced.length === 0 && errors.length === 0) return;
+
+      setEnAttente((prev) => {
+        const reste = { ...prev };
+        [...synced, ...errors].forEach((n) => delete reste[cle(n.eleveId, n.devoirId)]);
+        return reste;
+      });
+      await charger();
+      if (synced.length > 0) {
+        showToast(
+          `${synced.length} note${synced.length > 1 ? "s" : ""} synchronisée${synced.length > 1 ? "s" : ""}`,
+          "success"
+        );
+      }
+      if (errors.length > 0) {
+        showToast(
+          `${errors.length} note${errors.length > 1 ? "s" : ""} invalide${errors.length > 1 ? "s" : ""} non synchronisée${errors.length > 1 ? "s" : ""}`,
+          "error"
+        );
+      }
+    } catch (e) {
+      console.error("Sync offline:", e);
+    } finally {
+      syncEnCours.current = false;
+    }
+  }, [classeId, charger, showToast]);
+
+  // Reprise des notes en attente + synchronisation au retour du réseau
+  useEffect(() => {
+    if (!classeId) return;
+    let annule = false;
+    setEnLigne(navigator.onLine);
+
+    listerNotesPourClasse(classeId as string)
+      .then((pending) => {
+        if (annule || pending.length === 0) return;
+        setEnAttente((prev) => {
+          const suivant = { ...prev };
+          pending.forEach((n) => {
+            suivant[cle(n.eleveId, n.devoirId)] = texteEnAttente(n);
+          });
+          return suivant;
+        });
+      })
+      .catch((e) => console.error("Lecture file offline:", e))
+      .finally(() => {
+        if (!annule) lancerSync();
+      });
+
+    const auRetour = () => {
+      setEnLigne(true);
+      lancerSync();
+    };
+    const auDepart = () => setEnLigne(false);
+    window.addEventListener("online", auRetour);
+    window.addEventListener("offline", auDepart);
+    return () => {
+      annule = true;
+      window.removeEventListener("online", auRetour);
+      window.removeEventListener("offline", auDepart);
+    };
+  }, [classeId, lancerSync]);
+
   function valeurServeur(eleveId: string, devoir: FeuilleDevoir): string {
     const c = feuille?.lignes.find((l) => l.eleveId === eleveId)?.cellules[devoir.id];
     if (!c) return "";
@@ -394,7 +485,8 @@ export default function FeuilleDeNotes() {
         return reste;
       });
 
-    if (texte.trim().toUpperCase() === valeurServeur(eleveId, devoir).toUpperCase()) {
+    const reference = enAttente[k] ?? valeurServeur(eleveId, devoir);
+    if (texte.trim().toUpperCase() === reference.toUpperCase()) {
       retirerBrouillon();
       return;
     }
@@ -408,22 +500,59 @@ export default function FeuilleDeNotes() {
       return;
     }
 
+    const mettreEnAttente = async () => {
+      await ajouterNoteEnAttente({
+        classeId: classeId as string,
+        devoirId: devoir.id,
+        eleveId,
+        valeur: saisie.valeur,
+        absent: saisie.absent,
+      });
+      setEnAttente((prev) => ({ ...prev, [k]: texteEnAttente(saisie) }));
+      retirerBrouillon();
+      setStatut("ok");
+    };
+
     setStatut("enregistrement");
     file.current = file.current.then(async () => {
       try {
+        if (!navigator.onLine) {
+          await mettreEnAttente();
+          return;
+        }
         await enregistrerCellules(classeId as string, [
           { devoirId: devoir.id, eleveId, ...saisie },
         ]);
+        // Une note plus récente remplace une éventuelle note en attente sur la même cellule
+        await supprimerNoteEnAttente(
+          makeNoteId(classeId as string, devoir.id, eleveId)
+        ).catch(() => {});
+        setEnAttente((prev) => {
+          const { [k]: _omit, ...reste } = prev;
+          return reste;
+        });
         await charger(); // moyennes et rangs recalculés côté serveur
         retirerBrouillon();
         setStatut("ok");
       } catch (err: any) {
-        retirerBrouillon();
-        setStatut("erreur");
-        showToast(
-          err?.response?.data?.message || "Impossible d'enregistrer la note",
-          "error"
-        );
+        const status = err?.response?.status;
+        if (status && status >= 400 && status < 500) {
+          retirerBrouillon();
+          setStatut("erreur");
+          showToast(
+            err?.response?.data?.message || "Impossible d'enregistrer la note",
+            "error"
+          );
+          return;
+        }
+        // Réseau coupé ou erreur serveur : la note est gardée sur l'appareil
+        try {
+          await mettreEnAttente();
+        } catch {
+          retirerBrouillon();
+          setStatut("erreur");
+          showToast("Impossible d'enregistrer la note", "error");
+        }
       }
     });
   }
@@ -479,6 +608,10 @@ export default function FeuilleDeNotes() {
 
   async function dissoudreGroupe(groupeId: string, lettre: string) {
     if (!classeId) return;
+    if (!enLigne) {
+      showToast("Dissoudre un groupe demande une connexion.", "error");
+      return;
+    }
     if (
       !confirm(
         `Dissoudre le groupe ${lettre} ? Toutes les notes de ces devoirs compteront de nouveau normalement.`
@@ -502,6 +635,7 @@ export default function FeuilleDeNotes() {
   }
 
   const hrefRetour = classeId ? `/classes/${classeId}` : "/classes";
+  const nbEnAttente = Object.keys(enAttente).length;
 
   // Lettre de chaque groupe (A, B, …) dans l'ordre d'apparition des colonnes
   const lettres = new Map<string, string>();
@@ -523,16 +657,22 @@ export default function FeuilleDeNotes() {
             className={`text-xs ${
               statut === "erreur"
                 ? "text-red-400"
-                : statut === "enregistrement"
-                  ? "text-champagne"
-                  : "text-ivoire/40"
+                : !enLigne || nbEnAttente > 0
+                  ? "text-amber-400"
+                  : statut === "enregistrement"
+                    ? "text-champagne"
+                    : "text-ivoire/40"
             }`}
           >
-            {statut === "enregistrement"
-              ? "Enregistrement…"
-              : statut === "erreur"
-                ? "Dernier enregistrement en échec"
-                : "Tout est enregistré ✓"}
+            {!enLigne
+              ? `Hors connexion${nbEnAttente > 0 ? ` — ${nbEnAttente} note${nbEnAttente > 1 ? "s" : ""} gardée${nbEnAttente > 1 ? "s" : ""} sur l'appareil` : ""}`
+              : nbEnAttente > 0
+                ? `${nbEnAttente} note${nbEnAttente > 1 ? "s" : ""} en attente d'envoi…`
+                : statut === "enregistrement"
+                  ? "Enregistrement…"
+                  : statut === "erreur"
+                    ? "Dernier enregistrement en échec"
+                    : "Tout est enregistré ✓"}
           </span>
         </div>
         {periode && (
@@ -545,6 +685,14 @@ export default function FeuilleDeNotes() {
           case vide = pas de note. Le petit « ± » sur une note permet d&apos;ajouter un bonus
           ou un malus, ou d&apos;écarter cette note du calcul pour un élève.
         </p>
+
+        {!enLigne && (
+          <p className="text-xs text-amber-400/90 border border-amber-400/30 rounded-xl px-3 py-2 mb-4 leading-relaxed">
+            Pas de réseau : tes notes sont gardées sur cet appareil et envoyées automatiquement
+            dès le retour de la connexion. Les moyennes et rangs se mettront à jour à ce
+            moment-là. Garde cette page ouverte ou reviens-y plus tard.
+          </p>
+        )}
 
         {chargement ? (
           <SkeletonTableau rows={8} />
@@ -570,7 +718,13 @@ export default function FeuilleDeNotes() {
               <div className="mb-3">
                 <button
                   type="button"
-                  onClick={() => setGroupeOuvert(true)}
+                  onClick={() => {
+                    if (!enLigne) {
+                      showToast("Regrouper des devoirs demande une connexion.", "error");
+                      return;
+                    }
+                    setGroupeOuvert(true);
+                  }}
                   className="text-sm text-champagne border border-champagne/30 rounded-xl px-3 py-1.5 hover:border-champagne/60 transition-colors"
                 >
                   ★ Garder la meilleure note…
@@ -638,10 +792,11 @@ export default function FeuilleDeNotes() {
                       </td>
                       {feuille.devoirs.map((d, c) => {
                         const k = cle(ligne.eleveId, d.id);
-                        const valeur = brouillons[k] ?? valeurServeur(ligne.eleveId, d);
+                        const enAttenteCellule = enAttente[k] !== undefined;
+                        const valeur = brouillons[k] ?? enAttente[k] ?? valeurServeur(ligne.eleveId, d);
                         const cellule = ligne.cellules[d.id];
                         const ajustement = cellule?.ajustement ?? 0;
-                        const aUneNote = !!cellule;
+                        const aUneNote = !!cellule && !enAttenteCellule;
                         const etat = cellule?.etat ?? "normale";
                         const barree = etat === "non_retenue" || etat === "ecartee";
                         return (
@@ -656,6 +811,11 @@ export default function FeuilleDeNotes() {
                                 inputMode="decimal"
                                 autoComplete="off"
                                 aria-label={`${ligne.nom} ${ligne.prenom} — ${d.nom}`}
+                                title={
+                                  enAttenteCellule
+                                    ? "Gardée sur cet appareil — sera envoyée au retour du réseau"
+                                    : undefined
+                                }
                                 onFocus={(e) => e.target.select()}
                                 onChange={(e) =>
                                   setBrouillons((prev) => ({ ...prev, [k]: e.target.value }))
@@ -680,7 +840,7 @@ export default function FeuilleDeNotes() {
                                 }}
                                 className={`w-16 rounded-lg bg-obsidienne border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-champagne/60 ${
                                   barree ? "line-through opacity-50" : ""
-                                } ${etat === "ecartee" ? "border-dashed" : ""} ${
+                                } ${enAttenteCellule ? "!border-amber-400/70 border-dashed" : ""} ${etat === "ecartee" ? "border-dashed" : ""} ${
                                   etat === "retenue" ? "ring-1 ring-champagne/60" : ""
                                 } ${
                                   valeur.toUpperCase() === "A"
@@ -696,9 +856,16 @@ export default function FeuilleDeNotes() {
                                 <button
                                   type="button"
                                   tabIndex={-1}
-                                  onClick={() =>
-                                    setCibleAjustement({ ligne, devoir: d, cellule })
-                                  }
+                                  onClick={() => {
+                                    if (!enLigne) {
+                                      showToast(
+                                        "Bonus, malus et notes écartées demandent une connexion.",
+                                        "error"
+                                      );
+                                      return;
+                                    }
+                                    setCibleAjustement({ ligne, devoir: d, cellule });
+                                  }}
                                   title={
                                     etat === "ecartee"
                                       ? "Note écartée du calcul (cliquer pour modifier)"
