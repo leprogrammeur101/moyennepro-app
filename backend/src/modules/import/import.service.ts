@@ -13,6 +13,8 @@ import { verifierLimiteClasses } from "../abonnements/abonnements.service";
 export interface ResultatImport {
   classe: Classe;
   nombreElevesImportes: number;
+  /** Nombre d'élèves qui étaient déjà dans la classe avant le remplacement */
+  nombreElevesRemplaces: number;
 }
 
 export type CibleImport =
@@ -49,12 +51,16 @@ export async function importerDepuisExcel(
   }
 
   const repo = AppDataSource.getRepository(Eleve);
-  const existants = await repo.find({ where: { classe: { id: classe.id } } });
-  const matriculesExistants = new Set(
-    existants.map((e) => e.matricule).filter(Boolean) as string[]
-  );
-  const vusDansFichier = new Set<string>();
 
+  // Remplacement : on compte puis on supprime les élèves existants.
+  // Les notes liées sont effacées via ON DELETE CASCADE sur Note.eleve.
+  const existants = await repo.find({ where: { classe: { id: classe.id } } });
+  const nombreElevesRemplaces = existants.length;
+  if (existants.length > 0) {
+    await repo.remove(existants);
+  }
+
+  const vusDansFichier = new Set<string>();
   const elevesNormalises: {
     nom: string;
     prenom: string;
@@ -78,11 +84,6 @@ export async function importerDepuisExcel(
           `Matricule en double dans le fichier : « ${matricule} ».`
         );
       }
-      if (matriculesExistants.has(matricule)) {
-        throw new Error(
-          `Le matricule « ${matricule} » existe déjà dans cette classe.`
-        );
-      }
       vusDansFichier.add(matricule);
     }
 
@@ -103,5 +104,9 @@ export async function importerDepuisExcel(
   );
   await repo.save(eleves);
 
-  return { classe, nombreElevesImportes: eleves.length };
+  return {
+    classe,
+    nombreElevesImportes: eleves.length,
+    nombreElevesRemplaces,
+  };
 }
