@@ -21,4 +21,13 @@ export class Note {
 
   @Column({ default: false })
   absent!: boolean;
+
+  // Bonus (+) ou malus (−) en points appliqué à cette note précise. La note
+  // brute (`valeur`) n'est jamais modifiée ; la note retenue pour la moyenne
+  // est valeur + ajustement, bornée entre 0 et le barème du devoir.
+  @Column({ type: "decimal", precision: 4, scale: 2, default: 0 })
+  ajustement!: number;
+
+  @Column({ type: "varchar", length: 200, nullable: true })
+  motif!: string | null;
 }

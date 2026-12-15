@@ -24,6 +24,8 @@ export interface NoteEleveDetail {
   coefficient: number;
   valeur: number | null;
   absent: boolean;
+  ajustement: number;
+  motif: string | null;
   periodeId: string;
   periodeNom: string;
 }
@@ -163,6 +165,8 @@ export async function obtenirFicheEleve(
       coefficient: COEFFICIENT_PAR_TYPE[devoir.type],
       valeur: note ? Number(note.valeur) : null,
       absent: note?.absent ?? false,
+      ajustement: note && !note.absent ? Number(note.ajustement ?? 0) : 0,
+      motif: note && !note.absent && Number(note.ajustement ?? 0) !== 0 ? note.motif ?? null : null,
       periodeId: devoir.periode.id,
       periodeNom: devoir.periode.nom,
     };
@@ -176,6 +180,7 @@ export async function obtenirFicheEleve(
         type: n.type as TypeDevoir,
         valeur: Number(n.valeur ?? 0),
         absent: n.absent,
+        ajustement: n.ajustement,
       }))
   );
 

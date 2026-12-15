@@ -3,7 +3,7 @@ import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { obtenirClasse } from "../classes/classes.service";
-import { calculerMoyenne, NoteCalcul } from "../../lib/calcul";
+import { calculerMoyenne, valeurRetenue, NoteCalcul } from "../../lib/calcul";
 
 export interface ResultatEleve {
   eleveId: string;
@@ -32,6 +32,10 @@ export interface FeuilleDevoir {
 export interface FeuilleCellule {
   valeur: number | null;
   absent: boolean;
+  ajustement: number;
+  motif: string | null;
+  /** Note retenue pour la moyenne (valeur + bonus/malus, bornée au barème). */
+  valeurRetenue: number | null;
 }
 
 export interface FeuilleLigne {
@@ -97,6 +101,7 @@ async function calculerClasse(
       type: n.devoir.type,
       valeur: Number(n.valeur),
       absent: n.absent,
+      ajustement: Number(n.ajustement ?? 0),
     }));
     return { eleve, notes: notesEleve, moyenne: calculerMoyenne(pourCalcul) };
   });
@@ -165,9 +170,21 @@ export async function obtenirFeuille(
   const lignes: FeuilleLigne[] = calcules.map((r) => {
     const cellules: Record<string, FeuilleCellule> = {};
     for (const note of r.notes) {
+      const ajustement = note.absent ? 0 : Number(note.ajustement ?? 0);
       cellules[note.devoir.id] = {
         valeur: note.absent ? null : Number(note.valeur),
         absent: note.absent,
+        ajustement,
+        motif: ajustement !== 0 ? note.motif ?? null : null,
+        valeurRetenue: note.absent
+          ? null
+          : valeurRetenue({
+              devoirId: note.devoir.id,
+              type: note.devoir.type,
+              valeur: Number(note.valeur),
+              absent: false,
+              ajustement,
+            }),
       };
     }
     return {

@@ -194,6 +194,8 @@ export interface NoteEleveDetail {
   coefficient: number;
   valeur: number | null;
   absent: boolean;
+  ajustement: number;
+  motif: string | null;
   periodeId: string;
   periodeNom: string;
 }
@@ -494,6 +496,10 @@ export interface FeuilleDevoir {
 export interface FeuilleCellule {
   valeur: number | null;
   absent: boolean;
+  ajustement: number;
+  motif: string | null;
+  /** Note retenue pour la moyenne (valeur + bonus/malus, bornée au barème). */
+  valeurRetenue: number | null;
 }
 
 export interface FeuilleLigne {
@@ -517,8 +523,11 @@ export interface Feuille {
 export interface CelluleSaisie {
   devoirId: string;
   eleveId: string;
-  valeur: number | null;
+  /** undefined = note inchangée ; null = supprimer la note. */
+  valeur?: number | null;
   absent?: boolean;
+  ajustement?: number;
+  motif?: string | null;
 }
 
 export async function obtenirFeuille(

@@ -5,7 +5,9 @@ import {
   obtenirFeuille,
   enregistrerCellules,
   Feuille,
+  FeuilleCellule,
   FeuilleDevoir,
+  FeuilleLigne,
 } from "../../../lib/api";
 import { useRequireAuth } from "../../../lib/useAuth";
 import { usePeriode } from "../../../lib/periode";
@@ -38,6 +40,161 @@ function interpreter(
   return { valeur: Math.round(n * 100) / 100, absent: false };
 }
 
+function signe(n: number): string {
+  return `${n > 0 ? "+" : "−"}${formater(Math.abs(n))}`;
+}
+
+/** « +1 », « -0,5 », « −2 » → nombre (null si invalide). */
+function lireAjustement(texte: string): number | null {
+  const t = texte.trim().replace("−", "-").replace(",", ".").replace(/^\+/, "");
+  if (t === "") return 0;
+  const n = Number(t);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+}
+
+interface CibleAjustement {
+  ligne: FeuilleLigne;
+  devoir: FeuilleDevoir;
+  cellule: FeuilleCellule;
+}
+
+function ModaleAjustement({
+  cible,
+  onFermer,
+  onEnregistrer,
+  enCours,
+}: {
+  cible: CibleAjustement;
+  onFermer: () => void;
+  onEnregistrer: (ajustement: number, motif: string) => void;
+  enCours: boolean;
+}) {
+  const { ligne, devoir, cellule } = cible;
+  const [texte, setTexte] = useState(
+    cellule.ajustement !== 0 ? String(cellule.ajustement).replace(".", ",") : ""
+  );
+  const [motif, setMotif] = useState(cellule.motif ?? "");
+
+  const ajustement = lireAjustement(texte);
+  const invalide = ajustement === null || ajustement < -20 || ajustement > 20;
+  const apercu =
+    !invalide && cellule.valeur !== null
+      ? Math.min(Math.max(cellule.valeur + (ajustement ?? 0), 0), devoir.baremeMax)
+      : null;
+
+  function ajouter(delta: number) {
+    const courant = lireAjustement(texte) ?? 0;
+    const suivant = Math.round((courant + delta) * 100) / 100;
+    setTexte(suivant === 0 ? "" : String(suivant).replace(".", ","));
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4"
+      onClick={onFermer}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-sm rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="font-landing italic text-lg mb-0.5">Bonus / malus</h2>
+        <p className="text-sm text-ivoire/60 mb-4">
+          {ligne.nom} {ligne.prenom} — {devoir.nom}
+          <span className="block text-xs text-ivoire/40">
+            Note saisie : {formater(cellule.valeur)}/{devoir.baremeMax}
+          </span>
+        </p>
+
+        <label className="block text-xs text-ivoire/50 mb-1">
+          Points à ajouter (+) ou retirer (−)
+        </label>
+        <div className="flex items-center gap-2 mb-2">
+          <input
+            autoFocus
+            value={texte}
+            onChange={(e) => setTexte(e.target.value)}
+            inputMode="decimal"
+            placeholder="ex. +1 ou -0,5"
+            className="flex-1 min-w-0 rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/50"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {[-1, -0.5, 0.5, 1].map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => ajouter(d)}
+              className={`rounded-lg border px-3 py-1.5 text-sm ${
+                d > 0
+                  ? "border-emerald-400/30 text-emerald-300 hover:bg-emerald-400/10"
+                  : "border-red-400/30 text-red-300 hover:bg-red-400/10"
+              }`}
+            >
+              {signe(d)}
+            </button>
+          ))}
+        </div>
+
+        <label className="block text-xs text-ivoire/50 mb-1">Motif (facultatif)</label>
+        <input
+          value={motif}
+          onChange={(e) => setMotif(e.target.value)}
+          maxLength={200}
+          placeholder="ex. bonne réponse au tableau, bavardage…"
+          className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm mb-3 focus:outline-none focus:border-champagne/50"
+        />
+
+        <p className="text-sm mb-4 min-h-[1.25rem]">
+          {invalide ? (
+            <span className="text-red-400">Entre un nombre entre −20 et +20.</span>
+          ) : apercu !== null ? (
+            <>
+              Note retenue :{" "}
+              <span className="font-semibold text-champagne">
+                {formater(apercu)}/{devoir.baremeMax}
+              </span>
+              <span className="text-xs text-ivoire/40">
+                {" "}
+                (bornée entre 0 et {devoir.baremeMax})
+              </span>
+            </>
+          ) : null}
+        </p>
+
+        <div className="flex flex-wrap gap-2 justify-end">
+          {cellule.ajustement !== 0 && (
+            <button
+              type="button"
+              disabled={enCours}
+              onClick={() => onEnregistrer(0, "")}
+              className="mr-auto text-sm text-red-400 hover:text-red-300 px-1"
+            >
+              Retirer
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onFermer}
+            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            disabled={invalide || enCours}
+            onClick={() => onEnregistrer(ajustement ?? 0, motif)}
+            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+          >
+            Enregistrer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FeuilleDeNotes() {
   useRequireAuth();
   const router = useRouter();
@@ -49,6 +206,8 @@ export default function FeuilleDeNotes() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [statut, setStatut] = useState<Statut>("ok");
+  const [cibleAjustement, setCibleAjustement] = useState<CibleAjustement | null>(null);
+  const [enregistrementAjustement, setEnregistrementAjustement] = useState(false);
   // Texte en cours de saisie, par cellule (écrase la valeur serveur tant que non enregistré)
   const [brouillons, setBrouillons] = useState<Record<string, string>>({});
   // Les enregistrements passent l'un après l'autre pour garder l'ordre des saisies
@@ -138,6 +297,34 @@ export default function FeuilleDeNotes() {
     });
   }
 
+  async function enregistrerAjustement(ajustement: number, motif: string) {
+    if (!cibleAjustement || !classeId) return;
+    const { ligne, devoir } = cibleAjustement;
+    setEnregistrementAjustement(true);
+    setStatut("enregistrement");
+    try {
+      await enregistrerCellules(classeId as string, [
+        {
+          devoirId: devoir.id,
+          eleveId: ligne.eleveId,
+          ajustement,
+          motif: motif.trim() || null,
+        },
+      ]);
+      await charger();
+      setStatut("ok");
+      setCibleAjustement(null);
+    } catch (err: any) {
+      setStatut("erreur");
+      showToast(
+        err?.response?.data?.message || "Impossible d'enregistrer le bonus/malus",
+        "error"
+      );
+    } finally {
+      setEnregistrementAjustement(false);
+    }
+  }
+
   function aller(ligne: number, colonne: number) {
     document
       .querySelector<HTMLInputElement>(`[data-cell="${ligne}-${colonne}"]`)
@@ -177,7 +364,8 @@ export default function FeuilleDeNotes() {
         )}
         <p className="text-xs text-ivoire/50 mb-4 leading-relaxed">
           Tape une note puis Entrée (ou ↓ / ↑ pour changer d&apos;élève). « A » = absent,
-          case vide = pas de note.
+          case vide = pas de note. Le petit « ± » sur une note permet d&apos;ajouter un bonus
+          ou un malus.
         </p>
 
         {chargement ? (
@@ -250,45 +438,79 @@ export default function FeuilleDeNotes() {
                       {feuille.devoirs.map((d, c) => {
                         const k = cle(ligne.eleveId, d.id);
                         const valeur = brouillons[k] ?? valeurServeur(ligne.eleveId, d);
+                        const cellule = ligne.cellules[d.id];
+                        const ajustement = cellule?.ajustement ?? 0;
+                        const aUneNote = !!cellule && !cellule.absent && cellule.valeur !== null;
                         return (
                           <td
                             key={d.id}
                             className="px-1.5 py-1 border-b border-champagne/10 group-hover:bg-obsidienne-light text-center"
                           >
-                            <input
-                              data-cell={`${r}-${c}`}
-                              value={valeur}
-                              inputMode="decimal"
-                              autoComplete="off"
-                              aria-label={`${ligne.nom} ${ligne.prenom} — ${d.nom}`}
-                              onFocus={(e) => e.target.select()}
-                              onChange={(e) =>
-                                setBrouillons((prev) => ({ ...prev, [k]: e.target.value }))
-                              }
-                              onBlur={() => enregistrer(ligne.eleveId, d)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === "ArrowDown") {
-                                  e.preventDefault();
-                                  aller(r + 1, c);
-                                  if (r + 1 >= feuille.lignes.length) e.currentTarget.blur();
-                                } else if (e.key === "ArrowUp") {
-                                  e.preventDefault();
-                                  aller(r - 1, c);
-                                } else if (e.key === "Escape") {
-                                  annulee.current = k;
-                                  setBrouillons((prev) => {
-                                    const { [k]: _omit, ...reste } = prev;
-                                    return reste;
-                                  });
-                                  e.currentTarget.blur();
+                            <div className="relative inline-block">
+                              <input
+                                data-cell={`${r}-${c}`}
+                                value={valeur}
+                                inputMode="decimal"
+                                autoComplete="off"
+                                aria-label={`${ligne.nom} ${ligne.prenom} — ${d.nom}`}
+                                onFocus={(e) => e.target.select()}
+                                onChange={(e) =>
+                                  setBrouillons((prev) => ({ ...prev, [k]: e.target.value }))
                                 }
-                              }}
-                              className={`w-16 rounded-lg bg-obsidienne border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-champagne/60 ${
-                                valeur.toUpperCase() === "A"
-                                  ? "border-amber-400/40 text-amber-400/90"
-                                  : "border-champagne/15"
-                              }`}
-                            />
+                                onBlur={() => enregistrer(ligne.eleveId, d)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === "ArrowDown") {
+                                    e.preventDefault();
+                                    aller(r + 1, c);
+                                    if (r + 1 >= feuille.lignes.length) e.currentTarget.blur();
+                                  } else if (e.key === "ArrowUp") {
+                                    e.preventDefault();
+                                    aller(r - 1, c);
+                                  } else if (e.key === "Escape") {
+                                    annulee.current = k;
+                                    setBrouillons((prev) => {
+                                      const { [k]: _omit, ...reste } = prev;
+                                      return reste;
+                                    });
+                                    e.currentTarget.blur();
+                                  }
+                                }}
+                                className={`w-16 rounded-lg bg-obsidienne border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-champagne/60 ${
+                                  valeur.toUpperCase() === "A"
+                                    ? "border-amber-400/40 text-amber-400/90"
+                                    : ajustement > 0
+                                      ? "border-emerald-400/50"
+                                      : ajustement < 0
+                                        ? "border-red-400/50"
+                                        : "border-champagne/15"
+                                }`}
+                              />
+                              {aUneNote && (
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  onClick={() =>
+                                    setCibleAjustement({ ligne, devoir: d, cellule })
+                                  }
+                                  title={
+                                    ajustement !== 0
+                                      ? `${signe(ajustement)} point(s)${
+                                          cellule.motif ? ` — ${cellule.motif}` : ""
+                                        } → note retenue : ${formater(cellule.valeurRetenue)}/${d.baremeMax}`
+                                      : "Ajouter un bonus ou un malus"
+                                  }
+                                  className={`absolute -top-2 -right-2 min-w-[1.25rem] h-5 px-1 rounded-full border text-[10px] font-semibold leading-none flex items-center justify-center ${
+                                    ajustement > 0
+                                      ? "bg-emerald-500 text-obsidienne border-emerald-300"
+                                      : ajustement < 0
+                                        ? "bg-red-500 text-white border-red-300"
+                                        : "bg-obsidienne text-champagne/70 border-champagne/30 hover:text-champagne"
+                                  }`}
+                                >
+                                  {ajustement !== 0 ? signe(ajustement) : "±"}
+                                </button>
+                              )}
+                            </div>
                           </td>
                         );
                       })}
@@ -311,6 +533,15 @@ export default function FeuilleDeNotes() {
           </>
         )}
       </main>
+
+      {cibleAjustement && (
+        <ModaleAjustement
+          cible={cibleAjustement}
+          onFermer={() => setCibleAjustement(null)}
+          onEnregistrer={enregistrerAjustement}
+          enCours={enregistrementAjustement}
+        />
+      )}
     </div>
   );
 }

@@ -126,6 +126,10 @@ export async function enregistrerNotes(
     }
     note.valeur = valeur;
     note.absent = absent;
+    if (absent) {
+      note.ajustement = 0;
+      note.motif = null;
+    }
     aSauvegarder.push(note);
   }
 

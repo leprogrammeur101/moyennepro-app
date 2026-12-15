@@ -8,9 +8,16 @@ import { obtenirClasse } from "../classes/classes.service";
 export interface CelluleSaisie {
   devoirId: string;
   eleveId: string;
-  /** null = supprimer la note (case vidée). */
-  valeur: number | null;
+  /**
+   * undefined = ne pas toucher à la note ; null = supprimer la note (case
+   * vidée) ; nombre = nouvelle note.
+   */
+  valeur?: number | null;
   absent?: boolean;
+  /** Bonus (+) / malus (−) en points sur cette note. undefined = inchangé. */
+  ajustement?: number;
+  /** Motif du bonus/malus. undefined = inchangé. */
+  motif?: string | null;
 }
 
 /**
@@ -56,21 +63,43 @@ export async function enregistrerCellules(
     }
 
     const baremeMax = BAREME_MAX[devoir.type];
-    const absent = cellule.absent ?? false;
     const existante = parCle.get(`${cellule.devoirId}:${cellule.eleveId}`);
+    const modifieNote = cellule.valeur !== undefined || cellule.absent !== undefined;
 
-    // Case vidée et élève non absent → suppression de la note
-    if (!absent && cellule.valeur === null) {
-      if (existante) aSupprimer.push(existante);
-      continue;
+    let absent: boolean;
+    let valeur: number;
+    if (modifieNote) {
+      absent = cellule.absent ?? false;
+      // Case vidée et élève non absent → suppression de la note (bonus/malus inclus)
+      if (!absent && (cellule.valeur === null || cellule.valeur === undefined)) {
+        if (existante) aSupprimer.push(existante);
+        continue;
+      }
+      valeur = absent ? 0 : Number(cellule.valeur);
+      if (!absent && (Number.isNaN(valeur) || valeur < 0 || valeur > baremeMax)) {
+        throw new Error(
+          `Note invalide (${cellule.valeur}) pour « ${devoir.nom} » noté sur ${baremeMax}.`
+        );
+      }
+    } else {
+      if (!existante) {
+        throw new Error("Saisis d'abord la note avant d'ajouter un bonus ou un malus.");
+      }
+      absent = existante.absent;
+      valeur = Number(existante.valeur);
     }
 
-    const valeur = absent ? 0 : Number(cellule.valeur);
-    if (!absent && (Number.isNaN(valeur) || valeur < 0 || valeur > baremeMax)) {
-      throw new Error(
-        `Note invalide (${cellule.valeur}) pour « ${devoir.nom} » noté sur ${baremeMax}.`
-      );
+    let ajustement =
+      cellule.ajustement !== undefined
+        ? Math.round(cellule.ajustement * 100) / 100
+        : Number(existante?.ajustement ?? 0);
+    if (absent) ajustement = 0; // un absent n'a pas de bonus/malus
+    if (ajustement < -20 || ajustement > 20) {
+      throw new Error("Le bonus/malus doit être compris entre −20 et +20 points.");
     }
+    const motifBrut =
+      cellule.motif !== undefined ? cellule.motif : existante?.motif ?? null;
+    const motif = ajustement === 0 ? null : motifBrut?.trim().slice(0, 200) || null;
 
     const note =
       existante ??
@@ -80,6 +109,8 @@ export async function enregistrerCellules(
       });
     note.valeur = valeur;
     note.absent = absent;
+    note.ajustement = ajustement;
+    note.motif = motif;
     aSauvegarder.push(note);
   }
 

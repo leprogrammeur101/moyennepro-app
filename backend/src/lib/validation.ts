@@ -100,8 +100,19 @@ export const schemaFeuilleCellules = z.object({
         devoirId: z.string().uuid("Identifiant de devoir invalide."),
         eleveId: z.string().uuid("Identifiant élève invalide."),
         // null = supprimer la note (case vidée)
-        valeur: z.number().min(0, "La note ne peut pas être négative.").nullable(),
+        // undefined = note inchangée, null = supprimer la note
+        valeur: z
+          .number()
+          .min(0, "La note ne peut pas être négative.")
+          .nullable()
+          .optional(),
         absent: z.boolean().optional(),
+        ajustement: z
+          .number()
+          .min(-20, "Bonus/malus : −20 points au minimum.")
+          .max(20, "Bonus/malus : +20 points au maximum.")
+          .optional(),
+        motif: z.string().trim().max(200).nullable().optional(),
       })
     )
     .min(1, "Au moins une cellule est requise.")

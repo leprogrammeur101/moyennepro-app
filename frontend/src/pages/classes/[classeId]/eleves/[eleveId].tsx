@@ -241,6 +241,17 @@ export default function FicheElevePage() {
                         ) : (
                           <span className="text-sm text-ivoire/40">—</span>
                         )}
+                        {!n.absent && n.valeur !== null && n.ajustement !== 0 && (
+                          <span
+                            className={`block text-xs ${
+                              n.ajustement > 0 ? "text-emerald-300" : "text-red-300"
+                            }`}
+                          >
+                            {n.ajustement > 0 ? "+" : "−"}
+                            {Math.abs(n.ajustement)} pt{Math.abs(n.ajustement) > 1 ? "s" : ""}
+                            {n.motif ? ` · ${n.motif}` : ""}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <Link

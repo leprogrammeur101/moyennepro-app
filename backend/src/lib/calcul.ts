@@ -1,4 +1,4 @@
-import { TypeDevoir, COEFFICIENT_PAR_TYPE } from "../entities/Devoir";
+import { TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../entities/Devoir";
 
 /** Note réduite à ce qui sert au calcul de la moyenne. */
 export interface NoteCalcul {
@@ -6,6 +6,19 @@ export interface NoteCalcul {
   type: TypeDevoir;
   valeur: number;
   absent: boolean;
+  /** Bonus (+) ou malus (−) en points ; 0 par défaut. */
+  ajustement?: number;
+}
+
+/**
+ * Note retenue pour la moyenne : valeur + bonus/malus, bornée entre 0 et le
+ * barème du devoir. Un absent vaut 0 (le bonus/malus est ignoré).
+ */
+export function valeurRetenue(note: NoteCalcul): number {
+  if (note.absent) return 0;
+  const brute = Number(note.valeur) + Number(note.ajustement ?? 0);
+  const bornee = Math.min(Math.max(brute, 0), BAREME_MAX[note.type]);
+  return Math.round(bornee * 100) / 100;
 }
 
 /**
@@ -20,7 +33,7 @@ export function calculerMoyenne(notes: NoteCalcul[]): number | null {
   let sommeCoefficients = 0;
 
   for (const note of notes) {
-    sommeNotes += note.absent ? 0 : Number(note.valeur);
+    sommeNotes += valeurRetenue(note);
     sommeCoefficients += COEFFICIENT_PAR_TYPE[note.type];
   }
 
