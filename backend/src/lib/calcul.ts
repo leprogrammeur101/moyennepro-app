@@ -8,7 +8,19 @@ export interface NoteCalcul {
   absent: boolean;
   /** Bonus (+) ou malus (−) en points ; 0 par défaut. */
   ajustement?: number;
+  /** Groupe « garder la meilleure note » du devoir (null = aucun). */
+  groupe?: string | null;
+  /** Note écartée du calcul pour cet élève. */
+  ecartee?: boolean;
 }
+
+/**
+ * - normale      : compte normalement
+ * - retenue      : meilleure note de son groupe (compte)
+ * - non_retenue  : battue par une autre note de son groupe (ne compte pas)
+ * - ecartee      : écartée par l'enseignant (ne compte pas)
+ */
+export type EtatNote = "normale" | "retenue" | "non_retenue" | "ecartee";
 
 /**
  * Note retenue pour la moyenne : valeur + bonus/malus, bornée entre 0 et le
@@ -21,22 +33,67 @@ export function valeurRetenue(note: NoteCalcul): number {
   return Math.round(bornee * 100) / 100;
 }
 
+export interface EvaluationNotes {
+  moyenne: number | null;
+  /** État de chaque note, par devoirId. */
+  etats: Map<string, EtatNote>;
+}
+
 /**
- * Moyenne = somme des notes ÷ somme des coefficients (interro /10 coeff 0,5,
- * devoir /20 coeff 1). Une note « absent » vaut 0 mais son coefficient compte.
- * Retourne null s'il n'y a aucune note.
+ * Moyenne = somme des notes retenues ÷ somme des coefficients (interro /10
+ * coeff 0,5, devoir /20 coeff 1). Règles :
+ * - une note « absent » vaut 0 mais son coefficient compte ;
+ * - une note écartée ne compte pas du tout ;
+ * - dans un groupe « meilleure note », seule la meilleure note de l'élève
+ *   compte (une seule fois, avec le coefficient du type) ; à égalité, on
+ *   préfère la note réellement obtenue à une absence.
+ * Retourne moyenne = null s'il ne reste aucune note à compter.
  */
-export function calculerMoyenne(notes: NoteCalcul[]): number | null {
-  if (notes.length === 0) return null;
+export function evaluerNotes(notes: NoteCalcul[]): EvaluationNotes {
+  const etats = new Map<string, EtatNote>();
+  const comptees: NoteCalcul[] = [];
+  const groupes = new Map<string, NoteCalcul[]>();
+
+  for (const note of notes) {
+    if (note.ecartee) {
+      etats.set(note.devoirId, "ecartee");
+    } else if (note.groupe) {
+      const liste = groupes.get(note.groupe) ?? [];
+      liste.push(note);
+      groupes.set(note.groupe, liste);
+    } else {
+      etats.set(note.devoirId, "normale");
+      comptees.push(note);
+    }
+  }
+
+  for (const liste of groupes.values()) {
+    const [meilleure, ...autres] = [...liste].sort((a, b) => {
+      const ecart = valeurRetenue(b) - valeurRetenue(a);
+      if (ecart !== 0) return ecart;
+      return Number(a.absent) - Number(b.absent); // la vraie note avant l'absence
+    });
+    etats.set(meilleure.devoirId, liste.length > 1 ? "retenue" : "normale");
+    comptees.push(meilleure);
+    for (const autre of autres) etats.set(autre.devoirId, "non_retenue");
+  }
+
+  if (comptees.length === 0) return { moyenne: null, etats };
 
   let sommeNotes = 0;
   let sommeCoefficients = 0;
-
-  for (const note of notes) {
+  for (const note of comptees) {
     sommeNotes += valeurRetenue(note);
     sommeCoefficients += COEFFICIENT_PAR_TYPE[note.type];
   }
 
-  if (sommeCoefficients === 0) return null;
-  return Math.round((sommeNotes / sommeCoefficients) * 100) / 100;
+  const moyenne =
+    sommeCoefficients === 0
+      ? null
+      : Math.round((sommeNotes / sommeCoefficients) * 100) / 100;
+  return { moyenne, etats };
+}
+
+export function calculerMoyenne(notes: NoteCalcul[]): number | null {
+  return evaluerNotes(notes).moyenne;
 }

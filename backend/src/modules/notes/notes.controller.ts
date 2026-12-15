@@ -4,8 +4,16 @@ import {
   RequeteAuthentifiee,
 } from "../auth/auth.middleware";
 import { calculerResultatsClasse, obtenirFeuille } from "./notes.service";
-import { enregistrerCellules } from "./feuille.service";
-import { parserOuErreur, schemaFeuilleCellules } from "../../lib/validation";
+import {
+  enregistrerCellules,
+  creerGroupeMeilleure,
+  dissoudreGroupeMeilleure,
+} from "./feuille.service";
+import {
+  parserOuErreur,
+  schemaFeuilleCellules,
+  schemaGroupeMeilleure,
+} from "../../lib/validation";
 
 export const notesRouter = Router();
 
@@ -67,6 +75,48 @@ notesRouter.put(
     try {
       const { cellules } = parserOuErreur(schemaFeuilleCellules, req.body);
       await enregistrerCellules(req.enseignantId!, req.params.classeId, cellules);
+      res.status(204).send();
+    } catch (err: any) {
+      const status = err?.message === "Classe introuvable." ? 404 : 400;
+      res.status(status).json({ message: err.message });
+    }
+  }
+);
+
+// POST /api/classes/:classeId/feuille/groupes — « garder la meilleure note »
+notesRouter.post(
+  "/classes/:classeId/feuille/groupes",
+  exigerAuthentification,
+  async (req: RequeteAuthentifiee, res: Response) => {
+    try {
+      const { devoirIds } = parserOuErreur(schemaGroupeMeilleure, req.body);
+      const groupeId = await creerGroupeMeilleure(
+        req.enseignantId!,
+        req.params.classeId,
+        devoirIds
+      );
+      res.status(201).json({ groupeId });
+    } catch (err: any) {
+      const status = err?.message === "Classe introuvable." ? 404 : 400;
+      res.status(status).json({ message: err.message });
+    }
+  }
+);
+
+// DELETE /api/classes/:classeId/feuille/groupes/:groupeId
+notesRouter.delete(
+  "/classes/:classeId/feuille/groupes/:groupeId",
+  exigerAuthentification,
+  async (req: RequeteAuthentifiee, res: Response) => {
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.groupeId)) {
+        return res.status(400).json({ message: "Identifiant de groupe invalide." });
+      }
+      await dissoudreGroupeMeilleure(
+        req.enseignantId!,
+        req.params.classeId,
+        req.params.groupeId
+      );
       res.status(204).send();
     } catch (err: any) {
       const status = err?.message === "Classe introuvable." ? 404 : 400;

@@ -2,7 +2,7 @@ import { AppDataSource } from "../../data-source";
 import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
-import { calculerMoyenne } from "../../lib/calcul";
+import { evaluerNotes, EtatNote } from "../../lib/calcul";
 import { obtenirClasse } from "./classes.service";
 
 /** Format officiel : 8 chiffres + 1 lettre (ex. 12345678A) */
@@ -26,6 +26,8 @@ export interface NoteEleveDetail {
   absent: boolean;
   ajustement: number;
   motif: string | null;
+  /** Rôle de la note dans la moyenne (null = pas de note). */
+  etat: EtatNote | null;
   periodeId: string;
   periodeNom: string;
 }
@@ -167,22 +169,32 @@ export async function obtenirFicheEleve(
       absent: note?.absent ?? false,
       ajustement: note && !note.absent ? Number(note.ajustement ?? 0) : 0,
       motif: note && !note.absent && Number(note.ajustement ?? 0) !== 0 ? note.motif ?? null : null,
+      etat: null,
       periodeId: devoir.periode.id,
       periodeNom: devoir.periode.nom,
     };
   });
 
-  const moyenne = calculerMoyenne(
-    notes
-      .filter((n) => n.valeur !== null || n.absent)
-      .map((n) => ({
-        devoirId: n.devoirId,
-        type: n.type as TypeDevoir,
-        valeur: Number(n.valeur ?? 0),
-        absent: n.absent,
-        ajustement: n.ajustement,
-      }))
-  );
+  // Données de calcul : on garde les devoirs sans note à l'écart (rien à compter)
+  const calcul = devoirs.flatMap((devoir) => {
+    const note = noteParDevoir.get(devoir.id);
+    if (!note) return [];
+    return [
+      {
+        devoirId: devoir.id,
+        type: devoir.type,
+        valeur: Number(note.valeur),
+        absent: note.absent,
+        ajustement: Number(note.ajustement ?? 0),
+        groupe: devoir.groupeMeilleure,
+        ecartee: note.ecartee,
+      },
+    ];
+  });
+  const { moyenne, etats } = evaluerNotes(calcul);
+  for (const n of notes) {
+    n.etat = etats.get(n.devoirId) ?? null;
+  }
 
   return {
     eleve: {

@@ -30,4 +30,8 @@ export class Note {
 
   @Column({ type: "varchar", length: 200, nullable: true })
   motif!: string | null;
+
+  // Note écartée du calcul de la moyenne pour cet élève (choix de l'enseignant).
+  @Column({ default: false })
+  ecartee!: boolean;
 }

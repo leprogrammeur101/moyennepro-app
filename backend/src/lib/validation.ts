@@ -113,10 +113,18 @@ export const schemaFeuilleCellules = z.object({
           .max(20, "Bonus/malus : +20 points au maximum.")
           .optional(),
         motif: z.string().trim().max(200).nullable().optional(),
+        ecartee: z.boolean().optional(),
       })
     )
     .min(1, "Au moins une cellule est requise.")
     .max(500, "Trop de cellules en une seule requête."),
+});
+
+export const schemaGroupeMeilleure = z.object({
+  devoirIds: z
+    .array(z.string().uuid("Identifiant de devoir invalide."))
+    .min(2, "Choisis au moins deux devoirs.")
+    .max(20),
 });
 
 export const schemaProfil = z.object({

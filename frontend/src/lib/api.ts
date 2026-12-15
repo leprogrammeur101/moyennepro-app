@@ -196,6 +196,7 @@ export interface NoteEleveDetail {
   absent: boolean;
   ajustement: number;
   motif: string | null;
+  etat: EtatNote | null;
   periodeId: string;
   periodeNom: string;
 }
@@ -491,7 +492,11 @@ export interface FeuilleDevoir {
   date: string;
   baremeMax: number;
   coefficient: number;
+  /** Groupe « garder la meilleure note » (null = aucun). */
+  groupeId: string | null;
 }
+
+export type EtatNote = "normale" | "retenue" | "non_retenue" | "ecartee";
 
 export interface FeuilleCellule {
   valeur: number | null;
@@ -500,6 +505,9 @@ export interface FeuilleCellule {
   motif: string | null;
   /** Note retenue pour la moyenne (valeur + bonus/malus, bornée au barème). */
   valeurRetenue: number | null;
+  ecartee: boolean;
+  /** Rôle de la note dans la moyenne. */
+  etat: EtatNote;
 }
 
 export interface FeuilleLigne {
@@ -528,6 +536,7 @@ export interface CelluleSaisie {
   absent?: boolean;
   ajustement?: number;
   motif?: string | null;
+  ecartee?: boolean;
 }
 
 export async function obtenirFeuille(
@@ -545,4 +554,18 @@ export async function enregistrerCellules(
   cellules: CelluleSaisie[]
 ): Promise<void> {
   await api.put(`/classes/${classeId}/feuille/notes`, { cellules });
+}
+
+export async function creerGroupeMeilleure(
+  classeId: string,
+  devoirIds: string[]
+): Promise<void> {
+  await api.post(`/classes/${classeId}/feuille/groupes`, { devoirIds });
+}
+
+export async function dissoudreGroupeMeilleure(
+  classeId: string,
+  groupeId: string
+): Promise<void> {
+  await api.delete(`/classes/${classeId}/feuille/groupes/${groupeId}`);
 }

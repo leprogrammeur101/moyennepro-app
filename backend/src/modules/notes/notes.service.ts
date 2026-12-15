@@ -3,7 +3,7 @@ import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { obtenirClasse } from "../classes/classes.service";
-import { calculerMoyenne, valeurRetenue, NoteCalcul } from "../../lib/calcul";
+import { evaluerNotes, valeurRetenue, EtatNote, NoteCalcul } from "../../lib/calcul";
 
 export interface ResultatEleve {
   eleveId: string;
@@ -27,6 +27,8 @@ export interface FeuilleDevoir {
   date: string;
   baremeMax: number;
   coefficient: number;
+  /** Groupe « garder la meilleure note » (null = aucun). */
+  groupeId: string | null;
 }
 
 export interface FeuilleCellule {
@@ -36,6 +38,9 @@ export interface FeuilleCellule {
   motif: string | null;
   /** Note retenue pour la moyenne (valeur + bonus/malus, bornée au barème). */
   valeurRetenue: number | null;
+  ecartee: boolean;
+  /** Rôle de la note dans le calcul de la moyenne. */
+  etat: EtatNote;
 }
 
 export interface FeuilleLigne {
@@ -60,6 +65,7 @@ interface EleveCalcule {
   eleve: Eleve;
   notes: Note[];
   moyenne: number | null;
+  etats: Map<string, EtatNote>;
 }
 
 /**
@@ -102,8 +108,11 @@ async function calculerClasse(
       valeur: Number(n.valeur),
       absent: n.absent,
       ajustement: Number(n.ajustement ?? 0),
+      groupe: n.devoir.groupeMeilleure,
+      ecartee: n.ecartee,
     }));
-    return { eleve, notes: notesEleve, moyenne: calculerMoyenne(pourCalcul) };
+    const { moyenne, etats } = evaluerNotes(pourCalcul);
+    return { eleve, notes: notesEleve, moyenne, etats };
   });
 
   const nbComplets = calcules.filter(
@@ -176,6 +185,8 @@ export async function obtenirFeuille(
         absent: note.absent,
         ajustement,
         motif: ajustement !== 0 ? note.motif ?? null : null,
+        ecartee: note.ecartee,
+        etat: r.etats.get(note.devoir.id) ?? "normale",
         valeurRetenue: note.absent
           ? null
           : valeurRetenue({
@@ -209,6 +220,7 @@ export async function obtenirFeuille(
       date: d.date,
       baremeMax: BAREME_MAX[d.type],
       coefficient: COEFFICIENT_PAR_TYPE[d.type],
+      groupeId: d.groupeMeilleure ?? null,
     })),
     lignes,
   };

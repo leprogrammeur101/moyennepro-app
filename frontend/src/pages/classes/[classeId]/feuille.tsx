@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   obtenirFeuille,
   enregistrerCellules,
+  creerGroupeMeilleure,
+  dissoudreGroupeMeilleure,
   Feuille,
   FeuilleCellule,
   FeuilleDevoir,
@@ -66,7 +68,7 @@ function ModaleAjustement({
 }: {
   cible: CibleAjustement;
   onFermer: () => void;
-  onEnregistrer: (ajustement: number, motif: string) => void;
+  onEnregistrer: (ajustement: number | undefined, motif: string, ecartee: boolean) => void;
   enCours: boolean;
 }) {
   const { ligne, devoir, cellule } = cible;
@@ -74,6 +76,8 @@ function ModaleAjustement({
     cellule.ajustement !== 0 ? String(cellule.ajustement).replace(".", ",") : ""
   );
   const [motif, setMotif] = useState(cellule.motif ?? "");
+  const [ecartee, setEcartee] = useState(cellule.ecartee);
+  const absent = cellule.absent;
 
   const ajustement = lireAjustement(texte);
   const invalide = ajustement === null || ajustement < -20 || ajustement > 20;
@@ -99,13 +103,20 @@ function ModaleAjustement({
         className="w-full max-w-sm rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-landing italic text-lg mb-0.5">Bonus / malus</h2>
+        <h2 className="font-landing italic text-lg mb-0.5">
+          {absent ? "Options de la note" : "Bonus / malus"}
+        </h2>
         <p className="text-sm text-ivoire/60 mb-4">
           {ligne.nom} {ligne.prenom} — {devoir.nom}
           <span className="block text-xs text-ivoire/40">
-            Note saisie : {formater(cellule.valeur)}/{devoir.baremeMax}
+            {absent
+              ? "Absent (0)"
+              : `Note saisie : ${formater(cellule.valeur)}/${devoir.baremeMax}`}
           </span>
         </p>
+
+        {!absent && (
+          <>
 
         <label className="block text-xs text-ivoire/50 mb-1">
           Points à ajouter (+) ou retirer (−)
@@ -147,7 +158,11 @@ function ModaleAjustement({
         />
 
         <p className="text-sm mb-4 min-h-[1.25rem]">
-          {invalide ? (
+          {ecartee ? (
+            <span className="text-ivoire/50">
+              Cette note est écartée : elle ne compte pas dans la moyenne.
+            </span>
+          ) : invalide ? (
             <span className="text-red-400">Entre un nombre entre −20 et +20.</span>
           ) : apercu !== null ? (
             <>
@@ -162,13 +177,30 @@ function ModaleAjustement({
             </>
           ) : null}
         </p>
+          </>
+        )}
+
+        <label className="flex items-start gap-2 text-sm mb-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={ecartee}
+            onChange={(e) => setEcartee(e.target.checked)}
+            className="mt-0.5 accent-[#d4af37]"
+          />
+          <span>
+            Écarter cette note du calcul de la moyenne
+            <span className="block text-xs text-ivoire/40">
+              Pour cet élève seulement. La note reste affichée, barrée.
+            </span>
+          </span>
+        </label>
 
         <div className="flex flex-wrap gap-2 justify-end">
-          {cellule.ajustement !== 0 && (
+          {!absent && cellule.ajustement !== 0 && (
             <button
               type="button"
               disabled={enCours}
-              onClick={() => onEnregistrer(0, "")}
+              onClick={() => onEnregistrer(0, "", ecartee)}
               className="mr-auto text-sm text-red-400 hover:text-red-300 px-1"
             >
               Retirer
@@ -183,11 +215,107 @@ function ModaleAjustement({
           </button>
           <button
             type="button"
-            disabled={invalide || enCours}
-            onClick={() => onEnregistrer(ajustement ?? 0, motif)}
+            disabled={(!absent && !ecartee && invalide) || enCours}
+            onClick={() =>
+              onEnregistrer(absent ? undefined : invalide ? undefined : ajustement ?? 0, motif, ecartee)
+            }
             className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
           >
             Enregistrer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ModaleGroupe({
+  devoirs,
+  onFermer,
+  onCreer,
+  enCours,
+}: {
+  devoirs: FeuilleDevoir[];
+  onFermer: () => void;
+  onCreer: (ids: string[]) => void;
+  enCours: boolean;
+}) {
+  const libres = devoirs.filter((d) => !d.groupeId);
+  const [choix, setChoix] = useState<string[]>([]);
+  const typeChoisi = libres.find((d) => choix.includes(d.id))?.type;
+
+  function basculer(id: string) {
+    setChoix((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4"
+      onClick={onFermer}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="font-landing italic text-lg mb-1">Garder la meilleure note</h2>
+        <p className="text-sm text-ivoire/60 mb-4 leading-relaxed">
+          Choisis au moins deux devoirs <strong>du même type</strong>. Pour chaque élève, seule
+          sa meilleure note du groupe comptera dans la moyenne (une seule fois). Les autres
+          restent visibles, barrées. Tu peux dissoudre le groupe à tout moment.
+        </p>
+
+        {libres.length < 2 ? (
+          <p className="text-sm text-ivoire/50 mb-4">
+            Il faut au moins deux devoirs ou interrogations qui ne sont pas déjà dans un groupe.
+          </p>
+        ) : (
+          <ul className="space-y-1.5 mb-4">
+            {libres.map((d) => {
+              const bloque = !!typeChoisi && d.type !== typeChoisi;
+              return (
+                <li key={d.id}>
+                  <label
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+                      bloque
+                        ? "border-champagne/5 opacity-40"
+                        : "border-champagne/15 cursor-pointer hover:border-champagne/40"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={bloque}
+                      checked={choix.includes(d.id)}
+                      onChange={() => basculer(d.id)}
+                      className="accent-[#d4af37]"
+                    />
+                    <span className="min-w-0 flex-1 truncate">{d.nom}</span>
+                    <span className="text-xs text-ivoire/40 shrink-0">
+                      /{d.baremeMax} · {d.date}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="flex gap-2 justify-end">
+          <button
+            type="button"
+            onClick={onFermer}
+            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            disabled={choix.length < 2 || enCours}
+            onClick={() => onCreer(choix)}
+            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+          >
+            Créer le groupe
           </button>
         </div>
       </div>
@@ -208,6 +336,8 @@ export default function FeuilleDeNotes() {
   const [statut, setStatut] = useState<Statut>("ok");
   const [cibleAjustement, setCibleAjustement] = useState<CibleAjustement | null>(null);
   const [enregistrementAjustement, setEnregistrementAjustement] = useState(false);
+  const [groupeOuvert, setGroupeOuvert] = useState(false);
+  const [creationGroupe, setCreationGroupe] = useState(false);
   // Texte en cours de saisie, par cellule (écrase la valeur serveur tant que non enregistré)
   const [brouillons, setBrouillons] = useState<Record<string, string>>({});
   // Les enregistrements passent l'un après l'autre pour garder l'ordre des saisies
@@ -297,7 +427,11 @@ export default function FeuilleDeNotes() {
     });
   }
 
-  async function enregistrerAjustement(ajustement: number, motif: string) {
+  async function enregistrerAjustement(
+    ajustement: number | undefined,
+    motif: string,
+    ecartee: boolean
+  ) {
     if (!cibleAjustement || !classeId) return;
     const { ligne, devoir } = cibleAjustement;
     setEnregistrementAjustement(true);
@@ -307,8 +441,10 @@ export default function FeuilleDeNotes() {
         {
           devoirId: devoir.id,
           eleveId: ligne.eleveId,
-          ajustement,
-          motif: motif.trim() || null,
+          ecartee,
+          ...(ajustement !== undefined
+            ? { ajustement, motif: motif.trim() || null }
+            : {}),
         },
       ]);
       await charger();
@@ -317,11 +453,44 @@ export default function FeuilleDeNotes() {
     } catch (err: any) {
       setStatut("erreur");
       showToast(
-        err?.response?.data?.message || "Impossible d'enregistrer le bonus/malus",
+        err?.response?.data?.message || "Impossible d'enregistrer les modifications",
         "error"
       );
     } finally {
       setEnregistrementAjustement(false);
+    }
+  }
+
+  async function creerGroupe(ids: string[]) {
+    if (!classeId) return;
+    setCreationGroupe(true);
+    try {
+      await creerGroupeMeilleure(classeId as string, ids);
+      await charger();
+      setGroupeOuvert(false);
+      showToast("Groupe créé : la meilleure note de chaque élève sera retenue", "success");
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Impossible de créer le groupe", "error");
+    } finally {
+      setCreationGroupe(false);
+    }
+  }
+
+  async function dissoudreGroupe(groupeId: string, lettre: string) {
+    if (!classeId) return;
+    if (
+      !confirm(
+        `Dissoudre le groupe ${lettre} ? Toutes les notes de ces devoirs compteront de nouveau normalement.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await dissoudreGroupeMeilleure(classeId as string, groupeId);
+      await charger();
+      showToast("Groupe dissous", "success");
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Impossible de dissoudre le groupe", "error");
     }
   }
 
@@ -332,6 +501,14 @@ export default function FeuilleDeNotes() {
   }
 
   const hrefRetour = classeId ? `/classes/${classeId}` : "/classes";
+
+  // Lettre de chaque groupe (A, B, …) dans l'ordre d'apparition des colonnes
+  const lettres = new Map<string, string>();
+  for (const d of feuille?.devoirs ?? []) {
+    if (d.groupeId && !lettres.has(d.groupeId)) {
+      lettres.set(d.groupeId, String.fromCharCode(65 + lettres.size));
+    }
+  }
 
   return (
     <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
@@ -365,7 +542,7 @@ export default function FeuilleDeNotes() {
         <p className="text-xs text-ivoire/50 mb-4 leading-relaxed">
           Tape une note puis Entrée (ou ↓ / ↑ pour changer d&apos;élève). « A » = absent,
           case vide = pas de note. Le petit « ± » sur une note permet d&apos;ajouter un bonus
-          ou un malus.
+          ou un malus, ou d&apos;écarter cette note du calcul pour un élève.
         </p>
 
         {chargement ? (
@@ -388,6 +565,17 @@ export default function FeuilleDeNotes() {
           </p>
         ) : (
           <>
+            {feuille.devoirs.length >= 2 && (
+              <div className="mb-3">
+                <button
+                  type="button"
+                  onClick={() => setGroupeOuvert(true)}
+                  className="text-sm text-champagne border border-champagne/30 rounded-xl px-3 py-1.5 hover:border-champagne/60 transition-colors"
+                >
+                  ★ Garder la meilleure note…
+                </button>
+              </div>
+            )}
             <div className="overflow-auto rounded-2xl border border-champagne/10 max-h-[70vh]">
               <table className="border-separate border-spacing-0 text-sm min-w-full">
                 <thead>
@@ -413,6 +601,18 @@ export default function FeuilleDeNotes() {
                         <span className="block text-[11px] font-normal text-ivoire/35">
                           {d.date}
                         </span>
+                        {d.groupeId && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              dissoudreGroupe(d.groupeId!, lettres.get(d.groupeId!) ?? "")
+                            }
+                            title={`Groupe ${lettres.get(d.groupeId)} : seule la meilleure note de chaque élève compte. Cliquer pour dissoudre.`}
+                            className="mt-1 text-[10px] font-semibold text-champagne border border-champagne/40 rounded-full px-1.5 py-0.5 hover:bg-champagne/10"
+                          >
+                            ★ Meilleure · {lettres.get(d.groupeId)} ✕
+                          </button>
+                        )}
                       </th>
                     ))}
                     <th className="sticky top-0 z-20 bg-obsidienne-light px-3 py-2 min-w-[5rem] text-center font-medium text-champagne border-b border-l border-champagne/15">
@@ -440,7 +640,9 @@ export default function FeuilleDeNotes() {
                         const valeur = brouillons[k] ?? valeurServeur(ligne.eleveId, d);
                         const cellule = ligne.cellules[d.id];
                         const ajustement = cellule?.ajustement ?? 0;
-                        const aUneNote = !!cellule && !cellule.absent && cellule.valeur !== null;
+                        const aUneNote = !!cellule;
+                        const etat = cellule?.etat ?? "normale";
+                        const barree = etat === "non_retenue" || etat === "ecartee";
                         return (
                           <td
                             key={d.id}
@@ -476,6 +678,10 @@ export default function FeuilleDeNotes() {
                                   }
                                 }}
                                 className={`w-16 rounded-lg bg-obsidienne border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-champagne/60 ${
+                                  barree ? "line-through opacity-50" : ""
+                                } ${etat === "ecartee" ? "border-dashed" : ""} ${
+                                  etat === "retenue" ? "ring-1 ring-champagne/60" : ""
+                                } ${
                                   valeur.toUpperCase() === "A"
                                     ? "border-amber-400/40 text-amber-400/90"
                                     : ajustement > 0
@@ -493,21 +699,27 @@ export default function FeuilleDeNotes() {
                                     setCibleAjustement({ ligne, devoir: d, cellule })
                                   }
                                   title={
-                                    ajustement !== 0
+                                    etat === "ecartee"
+                                      ? "Note écartée du calcul (cliquer pour modifier)"
+                                      : etat === "non_retenue"
+                                        ? "Non retenue : une meilleure note du groupe compte pour cet élève"
+                                        : ajustement !== 0
                                       ? `${signe(ajustement)} point(s)${
                                           cellule.motif ? ` — ${cellule.motif}` : ""
                                         } → note retenue : ${formater(cellule.valeurRetenue)}/${d.baremeMax}`
                                       : "Ajouter un bonus ou un malus"
                                   }
                                   className={`absolute -top-2 -right-2 min-w-[1.25rem] h-5 px-1 rounded-full border text-[10px] font-semibold leading-none flex items-center justify-center ${
-                                    ajustement > 0
+                                    etat === "ecartee"
+                                      ? "bg-obsidienne text-ivoire/60 border-ivoire/30"
+                                      : ajustement > 0
                                       ? "bg-emerald-500 text-obsidienne border-emerald-300"
                                       : ajustement < 0
                                         ? "bg-red-500 text-white border-red-300"
                                         : "bg-obsidienne text-champagne/70 border-champagne/30 hover:text-champagne"
                                   }`}
                                 >
-                                  {ajustement !== 0 ? signe(ajustement) : "±"}
+                                  {etat === "ecartee" ? "⊘" : ajustement !== 0 ? signe(ajustement) : "±"}
                                 </button>
                               )}
                             </div>
@@ -533,6 +745,15 @@ export default function FeuilleDeNotes() {
           </>
         )}
       </main>
+
+      {groupeOuvert && feuille && (
+        <ModaleGroupe
+          devoirs={feuille.devoirs}
+          onFermer={() => setGroupeOuvert(false)}
+          onCreer={creerGroupe}
+          enCours={creationGroupe}
+        />
+      )}
 
       {cibleAjustement && (
         <ModaleAjustement

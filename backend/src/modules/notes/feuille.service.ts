@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { In } from "typeorm";
 import { AppDataSource } from "../../data-source";
 import { Devoir, BAREME_MAX } from "../../entities/Devoir";
@@ -18,6 +19,8 @@ export interface CelluleSaisie {
   ajustement?: number;
   /** Motif du bonus/malus. undefined = inchangé. */
   motif?: string | null;
+  /** Écarter la note du calcul de la moyenne (cet élève seulement). undefined = inchangé. */
+  ecartee?: boolean;
 }
 
 /**
@@ -83,7 +86,7 @@ export async function enregistrerCellules(
       }
     } else {
       if (!existante) {
-        throw new Error("Saisis d'abord la note avant d'ajouter un bonus ou un malus.");
+        throw new Error("Saisis d'abord la note avant de lui ajouter un bonus, un malus ou de l'écarter.");
       }
       absent = existante.absent;
       valeur = Number(existante.valeur);
@@ -111,6 +114,7 @@ export async function enregistrerCellules(
     note.absent = absent;
     note.ajustement = ajustement;
     note.motif = motif;
+    note.ecartee = cellule.ecartee ?? existante?.ecartee ?? false;
     aSauvegarder.push(note);
   }
 
@@ -118,4 +122,59 @@ export async function enregistrerCellules(
     if (aSupprimer.length > 0) await em.remove(aSupprimer);
     if (aSauvegarder.length > 0) await em.save(aSauvegarder);
   });
+}
+
+/** Crée un groupe « garder la meilleure note » entre des devoirs de même type et de même période. */
+export async function creerGroupeMeilleure(
+  enseignantId: string,
+  classeId: string,
+  devoirIds: string[]
+): Promise<string> {
+  await obtenirClasse(enseignantId, classeId);
+
+  const ids = [...new Set(devoirIds)];
+  if (ids.length < 2) {
+    throw new Error("Choisis au moins deux devoirs pour garder la meilleure note.");
+  }
+
+  const repo = AppDataSource.getRepository(Devoir);
+  const devoirs = await repo.find({
+    where: { id: In(ids), classe: { id: classeId } },
+    relations: { periode: true },
+  });
+  if (devoirs.length !== ids.length) {
+    throw new Error("Devoir introuvable dans cette classe.");
+  }
+  if (new Set(devoirs.map((d) => d.type)).size > 1) {
+    throw new Error("Les devoirs d'un même groupe doivent être du même type (interrogations ou devoirs).");
+  }
+  if (new Set(devoirs.map((d) => d.periode.id)).size > 1) {
+    throw new Error("Les devoirs d'un même groupe doivent appartenir à la même période.");
+  }
+  const dejaGroupe = devoirs.find((d) => d.groupeMeilleure);
+  if (dejaGroupe) {
+    throw new Error(
+      `« ${dejaGroupe.nom} » fait déjà partie d'un groupe : dissous-le d'abord.`
+    );
+  }
+
+  const groupeId = randomUUID();
+  await repo.update({ id: In(ids) }, { groupeMeilleure: groupeId });
+  return groupeId;
+}
+
+/** Dissout un groupe : les notes comptent de nouveau toutes normalement. */
+export async function dissoudreGroupeMeilleure(
+  enseignantId: string,
+  classeId: string,
+  groupeId: string
+): Promise<void> {
+  await obtenirClasse(enseignantId, classeId);
+  const repo = AppDataSource.getRepository(Devoir);
+  const devoirs = await repo.find({
+    where: { classe: { id: classeId }, groupeMeilleure: groupeId },
+    select: { id: true },
+  });
+  if (devoirs.length === 0) return;
+  await repo.update({ id: In(devoirs.map((d) => d.id)) }, { groupeMeilleure: null });
 }

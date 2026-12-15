@@ -40,6 +40,12 @@ export class Devoir {
   @Column({ type: "date" })
   date!: string;
 
+  // Règle « garder la meilleure note » : les devoirs de même type qui partagent
+  // cet identifiant forment un groupe ; seule la meilleure note de chaque élève
+  // dans le groupe compte pour la moyenne.
+  @Column({ type: "uuid", nullable: true })
+  groupeMeilleure!: string | null;
+
   @OneToMany(() => Note, (note) => note.devoir)
   notes!: Note[];
 }

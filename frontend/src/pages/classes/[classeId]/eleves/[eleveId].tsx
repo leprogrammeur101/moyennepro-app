@@ -252,6 +252,21 @@ export default function FicheElevePage() {
                             {n.motif ? ` · ${n.motif}` : ""}
                           </span>
                         )}
+                        {n.etat === "non_retenue" && (
+                          <span className="block text-xs text-ivoire/40">
+                            Non retenue — la meilleure note du groupe compte
+                          </span>
+                        )}
+                        {n.etat === "retenue" && (
+                          <span className="block text-xs text-champagne/70">
+                            Meilleure note retenue
+                          </span>
+                        )}
+                        {n.etat === "ecartee" && (
+                          <span className="block text-xs text-ivoire/40">
+                            Écartée du calcul
+                          </span>
+                        )}
                       </div>
                     </div>
                     <Link
