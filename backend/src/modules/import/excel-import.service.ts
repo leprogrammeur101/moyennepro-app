@@ -52,25 +52,23 @@ const MOTS_CLES_COMBINE = [
   "nom/prenoms",
   "nom, prenom",
   "nom, prenoms",
-  "eleve",
-  "eleves",
   "nom complet",
   "identite",
 ];
 
+/**
+ * Matricule officiel uniquement.
+ * On évite volontairement « code », « code interne », « mat » seul
+ * (trop ambigus : Maths, Code Interne scolaire, etc.).
+ */
 const MOTS_CLES_MATRICULE = [
   "matricule",
-  "mat",
   "n° matricule",
   "no matricule",
   "numero matricule",
   "numéro matricule",
-  "numero",
-  "numéro",
   "id eleve",
-  "identifiant",
-  "code interne",
-  "code",
+  "identifiant eleve",
 ];
 
 function normaliser(texte: string): string {
@@ -83,11 +81,20 @@ function normaliser(texte: string): string {
     .trim();
 }
 
-/** Correspondance exacte ou « contient » un mot-clé (après normalisation). */
+/**
+ * Correspondance d'en-tête :
+ * - égalité exacte après normalisation, ou
+ * - le mot-clé apparaît comme sous-chaîne *seulement* s'il fait ≥ 4 caractères
+ *   (évite que « mat » matche « Maths »).
+ */
 function correspond(enTete: string, motsCles: string[]): boolean {
   const n = normaliser(enTete);
   if (!n) return false;
-  return motsCles.some((mot) => n === mot || n.includes(mot));
+  return motsCles.some((mot) => {
+    if (n === mot) return true;
+    if (mot.length >= 4 && n.includes(mot)) return true;
+    return false;
+  });
 }
 
 async function chargerPremiereFeuille(
@@ -134,8 +141,12 @@ function scoreLigneEntetes(valeurs: string[]): number {
     else if (correspond(v, MOTS_CLES_NOM)) score += 5;
     else if (correspond(v, MOTS_CLES_PRENOM)) score += 5;
     else if (correspond(v, MOTS_CLES_MATRICULE)) score += 3;
-    // Pénalise les lignes de titres / métadonnées
+    // Bonus léger pour N° / numéro d'ordre (souvent présent dans les exports)
     const n = normaliser(v);
+    if (n === "n°" || n === "no" || n === "n" || n === "numero" || n === "numéro") {
+      score += 1;
+    }
+    // Pénalise les lignes de titres / métadonnées
     if (
       n.includes("recueil") ||
       n.includes("moyenne") ||
@@ -157,7 +168,7 @@ function scoreLigneEntetes(valeurs: string[]): number {
 }
 
 /**
- * Parcourt les ~15 premières lignes pour trouver la meilleure ligne d'en-têtes.
+ * Parcourt les ~20 premières lignes pour trouver la meilleure ligne d'en-têtes.
  * Retourne l'index 1-based et les libellés de colonnes (ordre des cellules).
  */
 function detecterLigneEntetes(
@@ -171,22 +182,17 @@ function detecterLigneEntetes(
   for (let r = 1; r <= maxScan; r++) {
     const row = feuille.getRow(r);
     const cellules: string[] = [];
-    // Parcourt un nombre raisonnable de colonnes
     const maxCol = Math.max(row.cellCount || 0, 15);
     for (let c = 1; c <= maxCol; c++) {
       cellules.push(valeurCellule(row.getCell(c)));
     }
-    // Retire les colonnes vides en fin de ligne pour le scoring,
-    // mais on garde les positions pour l'indexation ultérieure.
     const score = scoreLigneEntetes(cellules);
     if (score > meilleurScore) {
       meilleurScore = score;
       meilleureLigne = r;
-      // Construit les en-têtes : libellé non vide, sinon « Colonne N »
       meilleursEntetes = cellules.map((v, i) =>
         v ? v : `Colonne ${i + 1}`
       );
-      // Coupe les colonnes vides en queue
       while (
         meilleursEntetes.length > 0 &&
         /^Colonne \d+$/.test(meilleursEntetes[meilleursEntetes.length - 1])
@@ -197,7 +203,6 @@ function detecterLigneEntetes(
   }
 
   if (meilleursEntetes.length === 0) {
-    // Fallback : première ligne non vide
     const row = feuille.getRow(1);
     const cellules: string[] = [];
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
@@ -224,7 +229,6 @@ export function decouperNomPrenom(valeur: string): {
   const v = valeur.replace(/\s+/g, " ").trim();
   if (!v) return { nom: "", prenom: "" };
 
-  // Séparateurs explicites
   for (const sep of ["/", ",", " - ", " – "]) {
     if (v.includes(sep)) {
       const [a, ...rest] = v.split(sep).map((s) => s.trim());
@@ -237,8 +241,6 @@ export function decouperNomPrenom(valeur: string): {
     return { nom: parties[0], prenom: "" };
   }
 
-  // Si le premier mot est entièrement en majuscules et le suivant non,
-  // on prend le premier comme nom.
   if (
     parties[0] === parties[0].toUpperCase() &&
     parties[0].length > 1 &&
@@ -250,7 +252,6 @@ export function decouperNomPrenom(valeur: string): {
     };
   }
 
-  // Défaut : premier mot = nom, reste = prénom(s)
   return {
     nom: parties[0],
     prenom: parties.slice(1).join(" "),
@@ -263,13 +264,11 @@ export async function detecterColonnes(
   const feuille = await chargerPremiereFeuille(buffer);
   const { ligne: ligneEntetes, enTetes } = detecterLigneEntetes(feuille);
 
-  // Déduplique les libellés pour les clés d'aperçu (rare mais possible)
   const colonnesDisponibles = enTetes.map((h, i) => {
     const occurrences = enTetes.slice(0, i).filter((x) => x === h).length;
     return occurrences > 0 ? `${h} (${occurrences + 1})` : h;
   });
 
-  // Détection combinée en priorité
   const indexCombine = enTetes.findIndex((col) =>
     correspond(col, MOTS_CLES_COMBINE)
   );
@@ -279,9 +278,6 @@ export async function detecterColonnes(
   let colonnePrenom: string | null = null;
 
   if (colonneCombinee) {
-    // Une seule colonne pour nom + prénom : on la mappe sur « nom »
-    // et on laisse prenom = même colonne (le frontend / l'extraction
-    // sauront découper).
     colonneNom = colonnesDisponibles[indexCombine];
     colonnePrenom = colonnesDisponibles[indexCombine];
   } else {
@@ -299,7 +295,6 @@ export async function detecterColonnes(
   const colonneMatricule =
     indexMatricule >= 0 ? colonnesDisponibles[indexMatricule] : null;
 
-  // Aperçu : quelques lignes de données après l'en-tête
   const apercu: LignePreview[] = [];
   const debut = ligneEntetes + 1;
   const fin = Math.min(feuille.rowCount || debut, debut + 5);
@@ -309,7 +304,6 @@ export async function detecterColonnes(
     colonnesDisponibles.forEach((col, index) => {
       valeurs[col] = valeurCellule(row.getCell(index + 1));
     });
-    // Ignore les lignes totalement vides dans l'aperçu
     if (Object.values(valeurs).every((v) => !v)) continue;
     apercu.push({ ligne: numeroLigne - ligneEntetes, valeurs });
   }
@@ -334,7 +328,6 @@ export async function extraireEleves(
   const feuille = await chargerPremiereFeuille(buffer);
   const { ligne: ligneEntetes, enTetes } = detecterLigneEntetes(feuille);
 
-  // Reconstruit les mêmes libellés que lors de la détection
   const colonnesDisponibles = enTetes.map((h, i) => {
     const occurrences = enTetes.slice(0, i).filter((x) => x === h).length;
     return occurrences > 0 ? `${h} (${occurrences + 1})` : h;
@@ -345,7 +338,6 @@ export async function extraireEleves(
   if (indexNom === -1) {
     throw new Error("Colonne Nom introuvable dans le fichier.");
   }
-  // prenom peut être la même colonne (mode combiné)
   if (indexPrenom === -1) {
     throw new Error("Colonne Prénom introuvable dans le fichier.");
   }
@@ -368,7 +360,6 @@ export async function extraireEleves(
     if (modeCombine) {
       const brut = valeurCellule(row.getCell(indexNom + 1));
       if (!brut) return;
-      // Ignore les lignes de totaux / sous-titres
       const n = normaliser(brut);
       if (
         n.startsWith("total") ||
