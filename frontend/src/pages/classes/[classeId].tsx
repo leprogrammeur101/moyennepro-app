@@ -8,6 +8,8 @@ import {
   supprimerDevoir,
   listerPeriodes,
   creerPeriode,
+  modifierPeriode,
+  supprimerPeriode,
   Devoir,
   Periode,
   TypeDevoir,
@@ -29,17 +31,19 @@ export default function DetailClasse() {
   const [devoirs, setDevoirs] = useState<Devoir[]>([]);
   const [chargementDevoirs, setChargementDevoirs] = useState(true);
   const [periodes, setPeriodes] = useState<Periode[]>([]);
+  const [periodeSelectionneeId, setPeriodeSelectionneeId] = useState("");
   const [afficherFormulaireDevoir, setAfficherFormulaireDevoir] =
     useState(false);
   const [afficherFormulairePeriode, setAfficherFormulairePeriode] =
     useState(false);
+  const [periodeEnEdition, setPeriodeEnEdition] = useState<Periode | null>(null);
   const [nomPeriode, setNomPeriode] = useState("");
   const [anneePeriode, setAnneePeriode] = useState("2026-2027");
   const [dateDebutPeriode, setDateDebutPeriode] = useState("");
   const [dateFinPeriode, setDateFinPeriode] = useState("");
   const [nomDevoir, setNomDevoir] = useState("");
   const [typeDevoir, setTypeDevoir] = useState<TypeDevoir>("DEVOIR");
-  const [periodeId, setPeriodeId] = useState("");
+  const [periodeIdDevoir, setPeriodeIdDevoir] = useState("");
   const [dateDevoir, setDateDevoir] = useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -53,22 +57,57 @@ export default function DetailClasse() {
       .finally(() => setChargementEleves(false));
   }
 
-  function chargerDevoirs() {
+  function chargerDevoirs(periodeId?: string) {
     if (!classeId) return;
     setChargementDevoirs(true);
-    listerDevoirs(classeId as string)
+    listerDevoirs(classeId as string, periodeId || undefined)
       .then(setDevoirs)
       .finally(() => setChargementDevoirs(false));
   }
 
   useEffect(() => {
     chargerEleves();
-    chargerDevoirs();
     listerPeriodes().then((liste) => {
       setPeriodes(liste);
-      if (liste.length > 0) setPeriodeId(liste[0].id);
+      if (liste.length > 0) {
+        const premiere = liste[0].id;
+        setPeriodeSelectionneeId(premiere);
+        setPeriodeIdDevoir(premiere);
+      }
     });
   }, [classeId]);
+
+  // Recharger les devoirs quand la période sélectionnée change
+  useEffect(() => {
+    if (!classeId) return;
+    chargerDevoirs(periodeSelectionneeId || undefined);
+  }, [classeId, periodeSelectionneeId]);
+
+  function ouvrirFormulaireNouvellePeriode() {
+    setPeriodeEnEdition(null);
+    setNomPeriode("");
+    setAnneePeriode("2026-2027");
+    setDateDebutPeriode("");
+    setDateFinPeriode("");
+    setAfficherFormulairePeriode(true);
+  }
+
+  function ouvrirFormulaireEditionPeriode(p: Periode) {
+    setPeriodeEnEdition(p);
+    setNomPeriode(p.nom);
+    setAnneePeriode(p.annee_scolaire);
+    setDateDebutPeriode(p.date_debut);
+    setDateFinPeriode(p.date_fin);
+    setAfficherFormulairePeriode(true);
+  }
+
+  function fermerFormulairePeriode() {
+    setAfficherFormulairePeriode(false);
+    setPeriodeEnEdition(null);
+    setNomPeriode("");
+    setDateDebutPeriode("");
+    setDateFinPeriode("");
+  }
 
   async function creerPeriodeParDefaut() {
     try {
@@ -79,7 +118,8 @@ export default function DetailClasse() {
         date_fin: "2026-12-20",
       });
       setPeriodes((prev) => [...prev, periode]);
-      setPeriodeId(periode.id);
+      setPeriodeSelectionneeId(periode.id);
+      setPeriodeIdDevoir(periode.id);
       showToast("Trimestre 1 créé", "success");
     } catch (err: any) {
       showToast(
@@ -89,33 +129,77 @@ export default function DetailClasse() {
     }
   }
 
-  async function soumettreNouvellePeriode(e: React.FormEvent) {
+  async function soumettrePeriode(e: React.FormEvent) {
     e.preventDefault();
     if (!nomPeriode.trim() || !anneePeriode.trim() || !dateDebutPeriode || !dateFinPeriode) {
       showToast("Remplis tous les champs de la période", "error");
       return;
     }
     try {
-      const periode = await creerPeriode({
-        nom: nomPeriode.trim(),
-        annee_scolaire: anneePeriode.trim(),
-        date_debut: dateDebutPeriode,
-        date_fin: dateFinPeriode,
-      });
-      setPeriodes((prev) =>
-        [...prev, periode].sort((a, b) =>
-          a.date_debut.localeCompare(b.date_debut)
-        )
-      );
-      setPeriodeId(periode.id);
-      setNomPeriode("");
-      setDateDebutPeriode("");
-      setDateFinPeriode("");
-      setAfficherFormulairePeriode(false);
-      showToast(`Période « ${periode.nom} » créée`, "success");
+      if (periodeEnEdition) {
+        const periode = await modifierPeriode(periodeEnEdition.id, {
+          nom: nomPeriode.trim(),
+          annee_scolaire: anneePeriode.trim(),
+          date_debut: dateDebutPeriode,
+          date_fin: dateFinPeriode,
+        });
+        setPeriodes((prev) =>
+          prev
+            .map((p) => (p.id === periode.id ? periode : p))
+            .sort((a, b) => a.date_debut.localeCompare(b.date_debut))
+        );
+        showToast(`Période « ${periode.nom} » mise à jour`, "success");
+      } else {
+        const periode = await creerPeriode({
+          nom: nomPeriode.trim(),
+          annee_scolaire: anneePeriode.trim(),
+          date_debut: dateDebutPeriode,
+          date_fin: dateFinPeriode,
+        });
+        setPeriodes((prev) =>
+          [...prev, periode].sort((a, b) =>
+            a.date_debut.localeCompare(b.date_debut)
+          )
+        );
+        setPeriodeSelectionneeId(periode.id);
+        setPeriodeIdDevoir(periode.id);
+        showToast(`Période « ${periode.nom} » créée`, "success");
+      }
+      fermerFormulairePeriode();
     } catch (err: any) {
       showToast(
-        err?.response?.data?.message || "Impossible de créer la période",
+        err?.response?.data?.message ||
+          (periodeEnEdition
+            ? "Impossible de modifier la période"
+            : "Impossible de créer la période"),
+        "error"
+      );
+    }
+  }
+
+  async function gererSuppressionPeriode(periode: Periode) {
+    if (
+      !confirm(
+        `Supprimer la période « ${periode.nom} » ?\n\nAttention : la suppression est refusée s'il reste des devoirs rattachés à cette période.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await supprimerPeriode(periode.id);
+      setPeriodes((prev) => {
+        const suite = prev.filter((p) => p.id !== periode.id);
+        if (periodeSelectionneeId === periode.id) {
+          const nouvelle = suite[0]?.id || "";
+          setPeriodeSelectionneeId(nouvelle);
+          setPeriodeIdDevoir(nouvelle);
+        }
+        return suite;
+      });
+      showToast(`Période « ${periode.nom} » supprimée`, "success");
+    } catch (err: any) {
+      showToast(
+        err?.response?.data?.message || "Impossible de supprimer la période",
         "error"
       );
     }
@@ -123,18 +207,19 @@ export default function DetailClasse() {
 
   async function soumettreNouveauDevoir(e: React.FormEvent) {
     e.preventDefault();
-    if (!classeId || !periodeId) return;
+    if (!classeId || !periodeIdDevoir) return;
 
     try {
       await creerDevoir(classeId as string, {
         nom: nomDevoir,
         type: typeDevoir,
-        periodeId,
+        periodeId: periodeIdDevoir,
         date: dateDevoir,
       });
       setNomDevoir("");
       setAfficherFormulaireDevoir(false);
-      chargerDevoirs();
+      // Recharge en respectant le filtre de période courant
+      chargerDevoirs(periodeSelectionneeId || undefined);
       showToast("Devoir créé", "success");
     } catch (err: any) {
       showToast(
@@ -150,7 +235,7 @@ export default function DetailClasse() {
 
     try {
       await supprimerDevoir(classeId as string, devoirId);
-      chargerDevoirs();
+      chargerDevoirs(periodeSelectionneeId || undefined);
       showToast("Devoir supprimé", "success");
     } catch (err: any) {
       showToast(
@@ -159,6 +244,8 @@ export default function DetailClasse() {
       );
     }
   }
+
+  const periodeActive = periodes.find((p) => p.id === periodeSelectionneeId);
 
   return (
     <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
@@ -187,47 +274,25 @@ export default function DetailClasse() {
           <span className="text-champagne text-sm shrink-0">Gérer →</span>
         </Link>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="font-landing italic text-base sm:text-lg">
-            Devoirs et interrogations
-          </h2>
-          {nombreEleves > 0 && (
-            <button
-              onClick={() => setAfficherFormulaireDevoir((v) => !v)}
-              className="text-sm text-champagne shrink-0"
-            >
-              {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
-            </button>
-          )}
-        </div>
-
-        {nombreEleves === 0 && !chargementEleves && (
-          <p className="text-sm text-ivoire/50 mb-4 leading-relaxed">
-            Ajoute des élèves avant de créer des devoirs.{" "}
-            <Link
-              href={`/classes/${classeId}/eleves`}
-              className="underline text-champagne"
-            >
-              Gérer les élèves
-            </Link>
-            .
-          </p>
-        )}
-
         {/* Gestion des périodes / trimestres */}
         <div className="mb-4 rounded-2xl border border-champagne/10 bg-obsidienne-light p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="text-sm font-medium text-ivoire/80">
               Périodes (trimestres)
             </h3>
             <button
               type="button"
-              onClick={() => setAfficherFormulairePeriode((v) => !v)}
+              onClick={() =>
+                afficherFormulairePeriode
+                  ? fermerFormulairePeriode()
+                  : ouvrirFormulaireNouvellePeriode()
+              }
               className="text-sm text-champagne shrink-0"
             >
               {afficherFormulairePeriode ? "Annuler" : "+ Nouvelle période"}
             </button>
           </div>
+
           {periodes.length === 0 ? (
             <p className="text-sm text-ivoire/50 mb-2">
               Aucune période.{" "}
@@ -240,19 +305,84 @@ export default function DetailClasse() {
               </button>
             </p>
           ) : (
-            <ul className="text-sm text-ivoire/70 space-y-1 mb-2">
-              {periodes.map((p) => (
-                <li key={p.id}>
-                  {p.nom} · {p.annee_scolaire} ({p.date_debut} → {p.date_fin})
-                </li>
-              ))}
-            </ul>
+            <>
+              {/* Sélecteur de période active */}
+              <div className="mb-3">
+                <label className="block text-xs text-ivoire/50 mb-1">
+                  Période active (filtre les devoirs et les notes)
+                </label>
+                <select
+                  value={periodeSelectionneeId}
+                  onChange={(e) => {
+                    setPeriodeSelectionneeId(e.target.value);
+                    setPeriodeIdDevoir(e.target.value);
+                  }}
+                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
+                >
+                  {periodes.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nom} · {p.annee_scolaire}
+                    </option>
+                  ))}
+                </select>
+                {periodeActive && (
+                  <p className="text-xs text-ivoire/45 mt-1">
+                    {periodeActive.date_debut} → {periodeActive.date_fin}
+                  </p>
+                )}
+              </div>
+
+              <ul className="text-sm text-ivoire/70 space-y-2 mb-2">
+                {periodes.map((p) => (
+                  <li
+                    key={p.id}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 border ${
+                      p.id === periodeSelectionneeId
+                        ? "border-champagne/30 bg-champagne/5"
+                        : "border-transparent"
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium text-ivoire/90">{p.nom}</span>
+                      <span className="text-ivoire/50">
+                        {" "}· {p.annee_scolaire}
+                      </span>
+                      <span className="block text-xs text-ivoire/40">
+                        {p.date_debut} → {p.date_fin}
+                      </span>
+                    </span>
+                    <span className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => ouvrirFormulaireEditionPeriode(p)}
+                        className="text-xs text-champagne hover:underline"
+                      >
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => gererSuppressionPeriode(p)}
+                        className="text-xs text-red-400 hover:text-red-300"
+                      >
+                        Supprimer
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
+
           {afficherFormulairePeriode && (
             <form
-              onSubmit={soumettreNouvellePeriode}
+              onSubmit={soumettrePeriode}
               className="space-y-2 mt-2 border-t border-champagne/10 pt-3"
             >
+              <p className="text-xs text-ivoire/50 mb-1">
+                {periodeEnEdition
+                  ? `Modifier « ${periodeEnEdition.nom} »`
+                  : "Nouvelle période"}
+              </p>
               <input
                 placeholder="Nom (ex. Trimestre 2)"
                 value={nomPeriode}
@@ -295,11 +425,43 @@ export default function DetailClasse() {
                 type="submit"
                 className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
               >
-                Créer la période
+                {periodeEnEdition ? "Enregistrer" : "Créer la période"}
               </button>
             </form>
           )}
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="font-landing italic text-base sm:text-lg">
+            Devoirs et interrogations
+            {periodeActive ? (
+              <span className="text-sm font-normal not-italic text-ivoire/50 ml-2">
+                — {periodeActive.nom}
+              </span>
+            ) : null}
+          </h2>
+          {nombreEleves > 0 && (
+            <button
+              onClick={() => setAfficherFormulaireDevoir((v) => !v)}
+              className="text-sm text-champagne shrink-0"
+            >
+              {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
+            </button>
+          )}
+        </div>
+
+        {nombreEleves === 0 && !chargementEleves && (
+          <p className="text-sm text-ivoire/50 mb-4 leading-relaxed">
+            Ajoute des élèves avant de créer des devoirs.{" "}
+            <Link
+              href={`/classes/${classeId}/eleves`}
+              className="underline text-champagne"
+            >
+              Gérer les élèves
+            </Link>
+            .
+          </p>
+        )}
 
         {afficherFormulaireDevoir && (
           <form
@@ -340,8 +502,8 @@ export default function DetailClasse() {
                   </option>
                 </select>
                 <select
-                  value={periodeId}
-                  onChange={(e) => setPeriodeId(e.target.value)}
+                  value={periodeIdDevoir}
+                  onChange={(e) => setPeriodeIdDevoir(e.target.value)}
                   className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
                 >
                   {periodes.map((p) => (
@@ -375,7 +537,9 @@ export default function DetailClasse() {
           </div>
         ) : devoirs.length === 0 ? (
           <p className="text-sm text-ivoire/50 mb-6">
-            Aucun devoir créé pour cette classe.
+            {periodeActive
+              ? `Aucun devoir pour « ${periodeActive.nom} ».`
+              : "Aucun devoir créé pour cette classe."}
           </p>
         ) : (
           <div className="space-y-2 mb-6">
@@ -394,6 +558,11 @@ export default function DetailClasse() {
                       ? "Interrogation /10"
                       : "Devoir /20"}{" "}
                     · {devoir.date}
+                    {devoir.periode && (
+                      <span className="text-ivoire/40">
+                        {" "}· {devoir.periode.nom}
+                      </span>
+                    )}
                   </p>
                 </Link>
                 <button
@@ -407,12 +576,13 @@ export default function DetailClasse() {
           </div>
         )}
 
-        {nombreEleves > 0 && (
+        {nombreEleves > 0 && periodeSelectionneeId && (
           <Link
-            href={`/notes/${classeId}`}
+            href={`/notes/${classeId}?periodeId=${periodeSelectionneeId}`}
             className="inline-flex w-full sm:w-auto justify-center rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             Voir moyennes et rangs
+            {periodeActive ? ` (${periodeActive.nom})` : ""}
           </Link>
         )}
       </main>

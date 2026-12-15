@@ -253,8 +253,10 @@ export interface GrilleSaisie {
   lignes: LigneSaisie[];
 }
 
-export async function listerPeriodes(): Promise<Periode[]> {
-  const { data } = await api.get("/periodes");
+export async function listerPeriodes(anneeScolaire?: string): Promise<Periode[]> {
+  const { data } = await api.get("/periodes", {
+    params: anneeScolaire ? { annee_scolaire: anneeScolaire } : undefined,
+  });
   return data;
 }
 
@@ -265,8 +267,25 @@ export async function creerPeriode(
   return data;
 }
 
-export async function listerDevoirs(classeId: string): Promise<Devoir[]> {
-  const { data } = await api.get(`/classes/${classeId}/devoirs`);
+export async function modifierPeriode(
+  id: string,
+  donnees: Partial<Omit<Periode, "id">>
+): Promise<Periode> {
+  const { data } = await api.put(`/periodes/${id}`, donnees);
+  return data;
+}
+
+export async function supprimerPeriode(id: string): Promise<void> {
+  await api.delete(`/periodes/${id}`);
+}
+
+export async function listerDevoirs(
+  classeId: string,
+  periodeId?: string
+): Promise<Devoir[]> {
+  const { data } = await api.get(`/classes/${classeId}/devoirs`, {
+    params: periodeId ? { periodeId } : undefined,
+  });
   return data;
 }
 
