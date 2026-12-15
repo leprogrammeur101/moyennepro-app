@@ -129,6 +129,19 @@ export default function DetailClasse() {
           <span className="text-champagne text-sm shrink-0">Gérer →</span>
         </Link>
 
+        <Link
+          href={`/classes/${classeId}/feuille`}
+          className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/25 bg-champagne/5 p-4 mb-6 hover:border-champagne/50 transition-colors"
+        >
+          <div className="min-w-0">
+            <p className="font-medium">Feuille de notes</p>
+            <p className="text-sm text-ivoire/50">
+              Toutes les notes de la classe dans un tableau — voir et saisir au même endroit
+            </p>
+          </div>
+          <span className="text-champagne text-sm shrink-0">Ouvrir →</span>
+        </Link>
+
         {/* Période active (choisie dans la barre de navigation) */}
         {periodeActive && (
           <div className="mb-4 rounded-2xl border border-champagne/25 bg-champagne/5 px-4 py-3">

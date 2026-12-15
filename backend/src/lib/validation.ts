@@ -93,6 +93,21 @@ export const schemaEnregistrementNotes = z.object({
     .min(1, "Au moins une note est requise."),
 });
 
+export const schemaFeuilleCellules = z.object({
+  cellules: z
+    .array(
+      z.object({
+        devoirId: z.string().uuid("Identifiant de devoir invalide."),
+        eleveId: z.string().uuid("Identifiant élève invalide."),
+        // null = supprimer la note (case vidée)
+        valeur: z.number().min(0, "La note ne peut pas être négative.").nullable(),
+        absent: z.boolean().optional(),
+      })
+    )
+    .min(1, "Au moins une cellule est requise.")
+    .max(500, "Trop de cellules en une seule requête."),
+});
+
 export const schemaProfil = z.object({
   nom: z.string().trim().min(1).max(100).optional(),
   prenom: z.string().trim().min(1).max(100).optional(),

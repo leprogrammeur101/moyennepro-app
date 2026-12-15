@@ -479,3 +479,61 @@ export async function obtenirDashboard(periodeId?: string): Promise<DashboardDat
   });
   return data;
 }
+
+// ---------- Feuille de notes (tableau élèves × devoirs) ----------
+
+export interface FeuilleDevoir {
+  id: string;
+  nom: string;
+  type: TypeDevoir;
+  date: string;
+  baremeMax: number;
+  coefficient: number;
+}
+
+export interface FeuilleCellule {
+  valeur: number | null;
+  absent: boolean;
+}
+
+export interface FeuilleLigne {
+  eleveId: string;
+  nom: string;
+  prenom: string;
+  matricule: string | null;
+  cellules: Record<string, FeuilleCellule>;
+  moyenne: number | null;
+  rang: number | null;
+}
+
+export interface Feuille {
+  classeId: string;
+  periodeId: string;
+  completude: number;
+  devoirs: FeuilleDevoir[];
+  lignes: FeuilleLigne[];
+}
+
+export interface CelluleSaisie {
+  devoirId: string;
+  eleveId: string;
+  valeur: number | null;
+  absent?: boolean;
+}
+
+export async function obtenirFeuille(
+  classeId: string,
+  periodeId: string
+): Promise<Feuille> {
+  const { data } = await api.get(`/classes/${classeId}/feuille`, {
+    params: { periodeId },
+  });
+  return data;
+}
+
+export async function enregistrerCellules(
+  classeId: string,
+  cellules: CelluleSaisie[]
+): Promise<void> {
+  await api.put(`/classes/${classeId}/feuille/notes`, { cellules });
+}

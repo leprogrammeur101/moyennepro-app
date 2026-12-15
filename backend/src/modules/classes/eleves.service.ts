@@ -1,7 +1,8 @@
 import { AppDataSource } from "../../data-source";
 import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
-import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
+import { Devoir, TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
+import { calculerMoyenne } from "../../lib/calcul";
 import { obtenirClasse } from "./classes.service";
 
 /** Format officiel : 8 chiffres + 1 lettre (ex. 12345678A) */
@@ -167,22 +168,16 @@ export async function obtenirFicheEleve(
     };
   });
 
-  const notesPourMoyenne = notes.filter(
-    (n) => n.valeur !== null || n.absent
+  const moyenne = calculerMoyenne(
+    notes
+      .filter((n) => n.valeur !== null || n.absent)
+      .map((n) => ({
+        devoirId: n.devoirId,
+        type: n.type as TypeDevoir,
+        valeur: Number(n.valeur ?? 0),
+        absent: n.absent,
+      }))
   );
-  let moyenne: number | null = null;
-  if (notesPourMoyenne.length > 0) {
-    let sommeNotes = 0;
-    let sommeCoefficients = 0;
-    for (const n of notesPourMoyenne) {
-      const valeur = n.absent ? 0 : Number(n.valeur);
-      sommeNotes += valeur;
-      sommeCoefficients += n.coefficient;
-    }
-    if (sommeCoefficients > 0) {
-      moyenne = Math.round((sommeNotes / sommeCoefficients) * 100) / 100;
-    }
-  }
 
   return {
     eleve: {

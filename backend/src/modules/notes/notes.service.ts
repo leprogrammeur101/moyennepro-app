@@ -1,9 +1,9 @@
 import { AppDataSource } from "../../data-source";
-import { Classe } from "../../entities/Classe";
 import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
-import { COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
+import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { obtenirClasse } from "../classes/classes.service";
+import { calculerMoyenne, NoteCalcul } from "../../lib/calcul";
 
 export interface ResultatEleve {
   eleveId: string;
@@ -20,21 +20,104 @@ export interface ResultatClasse {
   resultats: ResultatEleve[];
 }
 
-function calculerMoyenne(notes: Note[]): number | null {
-  if (notes.length === 0) return null;
+export interface FeuilleDevoir {
+  id: string;
+  nom: string;
+  type: string;
+  date: string;
+  baremeMax: number;
+  coefficient: number;
+}
 
-  let sommeNotes = 0;
-  let sommeCoefficients = 0;
+export interface FeuilleCellule {
+  valeur: number | null;
+  absent: boolean;
+}
 
+export interface FeuilleLigne {
+  eleveId: string;
+  nom: string;
+  prenom: string;
+  matricule: string | null;
+  cellules: Record<string, FeuilleCellule>; // clé = devoirId
+  moyenne: number | null;
+  rang: number | null;
+}
+
+export interface Feuille {
+  classeId: string;
+  periodeId: string;
+  completude: number;
+  devoirs: FeuilleDevoir[];
+  lignes: FeuilleLigne[]; // ordre alphabétique
+}
+
+interface EleveCalcule {
+  eleve: Eleve;
+  notes: Note[];
+  moyenne: number | null;
+}
+
+/**
+ * Charge élèves, devoirs et notes de la classe pour la période en 3 requêtes
+ * (au lieu d'une requête par élève), puis calcule moyennes, complétude et rangs.
+ */
+async function calculerClasse(
+  enseignantId: string,
+  classeId: string,
+  periodeId: string
+) {
+  // Vérifie que la classe appartient bien à l'enseignant connecté.
+  await obtenirClasse(enseignantId, classeId);
+
+  const eleves = await AppDataSource.getRepository(Eleve).find({
+    where: { classe: { id: classeId } },
+    order: { nom: "ASC", prenom: "ASC" },
+  });
+  const devoirs = await AppDataSource.getRepository(Devoir).find({
+    where: { classe: { id: classeId }, periode: { id: periodeId } },
+    order: { date: "ASC", nom: "ASC" },
+  });
+  const notes = await AppDataSource.getRepository(Note).find({
+    where: { devoir: { classe: { id: classeId }, periode: { id: periodeId } } },
+    relations: { devoir: true, eleve: true },
+  });
+
+  const notesParEleve = new Map<string, Note[]>();
   for (const note of notes) {
-    const valeur = note.absent ? 0 : Number(note.valeur);
-    const coefficient = COEFFICIENT_PAR_TYPE[note.devoir.type];
-    sommeNotes += valeur;
-    sommeCoefficients += coefficient;
+    const liste = notesParEleve.get(note.eleve.id) ?? [];
+    liste.push(note);
+    notesParEleve.set(note.eleve.id, liste);
   }
 
-  if (sommeCoefficients === 0) return null;
-  return Math.round((sommeNotes / sommeCoefficients) * 100) / 100;
+  const calcules: EleveCalcule[] = eleves.map((eleve) => {
+    const notesEleve = notesParEleve.get(eleve.id) ?? [];
+    const pourCalcul: NoteCalcul[] = notesEleve.map((n) => ({
+      devoirId: n.devoir.id,
+      type: n.devoir.type,
+      valeur: Number(n.valeur),
+      absent: n.absent,
+    }));
+    return { eleve, notes: notesEleve, moyenne: calculerMoyenne(pourCalcul) };
+  });
+
+  const nbComplets = calcules.filter(
+    (r) => devoirs.length > 0 && r.notes.length >= devoirs.length
+  ).length;
+  const completude =
+    eleves.length > 0 ? Math.round((nbComplets / eleves.length) * 100) : 0;
+
+  // Rang visible uniquement quand toute la classe est complète
+  const rangs = new Map<string, number>();
+  if (completude === 100) {
+    [...calcules]
+      .sort((a, b) => (b.moyenne ?? -1) - (a.moyenne ?? -1))
+      .forEach((r, index) => {
+        if (r.moyenne !== null) rangs.set(r.eleve.id, index + 1);
+      });
+  }
+
+  return { devoirs, calcules, completude, rangs };
 }
 
 export async function calculerResultatsClasse(
@@ -42,67 +125,74 @@ export async function calculerResultatsClasse(
   classeId: string,
   periodeId: string
 ): Promise<ResultatClasse> {
-  // Vérifie que la classe appartient bien à l'enseignant connecté.
-  await obtenirClasse(enseignantId, classeId);
-
-  const eleveRepo = AppDataSource.getRepository(Eleve);
-  const noteRepo = AppDataSource.getRepository(Note);
-
-  const eleves = await eleveRepo.find({ where: { classe: { id: classeId } } });
-  const devoirsProgrammes = await AppDataSource.getRepository("Devoir").count({
-    where: { classe: { id: classeId }, periode: { id: periodeId } },
-  });
-
-  const resultatsBruts = await Promise.all(
-    eleves.map(async (eleve) => {
-      const notes = await noteRepo.find({
-        where: {
-          eleve: { id: eleve.id },
-          devoir: { classe: { id: classeId }, periode: { id: periodeId } },
-        },
-        relations: { devoir: true },
-      });
-      return {
-        eleve,
-        notes,
-        moyenne: calculerMoyenne(notes),
-      };
-    })
+  const { calcules, completude, rangs } = await calculerClasse(
+    enseignantId,
+    classeId,
+    periodeId
   );
 
-  const eleveComplet = (nbNotes: number) =>
-    devoirsProgrammes > 0 && nbNotes >= devoirsProgrammes;
-  const nbComplets = resultatsBruts.filter((r) =>
-    eleveComplet(r.notes.length)
-  ).length;
-  const completude =
-    eleves.length > 0 ? Math.round((nbComplets / eleves.length) * 100) : 0;
+  const resultats: ResultatEleve[] = calcules.map((r) => ({
+    eleveId: r.eleve.id,
+    nom: r.eleve.nom,
+    prenom: r.eleve.prenom,
+    matricule: r.eleve.matricule ?? null,
+    moyenne: r.moyenne,
+    rang: rangs.get(r.eleve.id) ?? null,
+  }));
 
-  const classeComplete = completude === 100;
-
-  let resultats: ResultatEleve[];
-  if (classeComplete) {
-    const trie = [...resultatsBruts].sort(
-      (a, b) => (b.moyenne ?? -1) - (a.moyenne ?? -1)
+  // Classe complète : classement par rang ; sinon ordre alphabétique
+  if (completude === 100) {
+    resultats.sort(
+      (a, b) => (a.rang ?? Infinity) - (b.rang ?? Infinity)
     );
-    resultats = trie.map((r, index) => ({
-      eleveId: r.eleve.id,
-      nom: r.eleve.nom,
-      prenom: r.eleve.prenom,
-      matricule: r.eleve.matricule ?? null,
-      moyenne: r.moyenne,
-      rang: r.moyenne !== null ? index + 1 : null,
-    }));
-  } else {
-    resultats = resultatsBruts.map((r) => ({
-      eleveId: r.eleve.id,
-      nom: r.eleve.nom,
-      prenom: r.eleve.prenom,
-      matricule: r.eleve.matricule ?? null,
-      moyenne: r.moyenne,
-      rang: null,
-    }));
   }
 
   return { classeId, completude, resultats };
+}
+
+/** Feuille de notes : tableau élèves × devoirs d'une période, avec moyennes. */
+export async function obtenirFeuille(
+  enseignantId: string,
+  classeId: string,
+  periodeId: string
+): Promise<Feuille> {
+  const { devoirs, calcules, completude, rangs } = await calculerClasse(
+    enseignantId,
+    classeId,
+    periodeId
+  );
+
+  const lignes: FeuilleLigne[] = calcules.map((r) => {
+    const cellules: Record<string, FeuilleCellule> = {};
+    for (const note of r.notes) {
+      cellules[note.devoir.id] = {
+        valeur: note.absent ? null : Number(note.valeur),
+        absent: note.absent,
+      };
+    }
+    return {
+      eleveId: r.eleve.id,
+      nom: r.eleve.nom,
+      prenom: r.eleve.prenom,
+      matricule: r.eleve.matricule ?? null,
+      cellules,
+      moyenne: r.moyenne,
+      rang: rangs.get(r.eleve.id) ?? null,
+    };
+  });
+
+  return {
+    classeId,
+    periodeId,
+    completude,
+    devoirs: devoirs.map((d) => ({
+      id: d.id,
+      nom: d.nom,
+      type: d.type,
+      date: d.date,
+      baremeMax: BAREME_MAX[d.type],
+      coefficient: COEFFICIENT_PAR_TYPE[d.type],
+    })),
+    lignes,
+  };
 }
