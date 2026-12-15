@@ -5,7 +5,11 @@ import {
   RequeteAuthentifiee,
 } from "../auth/auth.middleware";
 import { detecterColonnes } from "./excel-import.service";
-import { importerDepuisExcel, CibleImport } from "./import.service";
+import {
+  importerDepuisExcel,
+  CibleImport,
+  ModeImport,
+} from "./import.service";
 
 const MIMES_AUTORISES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -98,6 +102,7 @@ importRouter.post(
         colonneNom,
         colonnePrenom,
         colonneMatricule,
+        mode,
       } = req.body;
 
       if (!colonneNom || !colonnePrenom) {
@@ -118,13 +123,17 @@ importRouter.post(
         });
       }
 
+      const modeImport: ModeImport =
+        mode === "remplacer" ? "remplacer" : "fusion";
+
       const resultat = await importerDepuisExcel(
         req.enseignantId!,
         req.file.buffer,
         colonneNom,
         colonnePrenom,
         cible,
-        colonneMatricule || null
+        colonneMatricule || null,
+        modeImport
       );
       res.status(201).json(resultat);
     } catch (err: any) {
