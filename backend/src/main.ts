@@ -17,6 +17,7 @@ import { abonnementsRouter } from "./modules/abonnements/abonnements.controller"
 import { matieresRouter } from "./modules/matieres/matieres.controller";
 import { enseignantRouter } from "./modules/enseignant/enseignant.controller";
 import { initialiserMatieresParDefaut } from "./modules/matieres/matieres.service";
+import { garantirTrimestres } from "./modules/periodes/periodes.service";
 
 dotenv.config();
 
@@ -120,6 +121,7 @@ AppDataSource.initialize()
   .then(async () => {
     console.log("Connexion à la base de données établie");
     await initialiserMatieresParDefaut();
+    await garantirTrimestres();
     app.listen(PORT, () => {
       console.log(`API démarrée sur http://localhost:${PORT}`);
     });

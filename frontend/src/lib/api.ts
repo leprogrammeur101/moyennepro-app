@@ -260,25 +260,6 @@ export async function listerPeriodes(anneeScolaire?: string): Promise<Periode[]>
   return data;
 }
 
-export async function creerPeriode(
-  donnees: Omit<Periode, "id">
-): Promise<Periode> {
-  const { data } = await api.post("/periodes", donnees);
-  return data;
-}
-
-export async function modifierPeriode(
-  id: string,
-  donnees: Partial<Omit<Periode, "id">>
-): Promise<Periode> {
-  const { data } = await api.put(`/periodes/${id}`, donnees);
-  return data;
-}
-
-export async function supprimerPeriode(id: string): Promise<void> {
-  await api.delete(`/periodes/${id}`);
-}
-
 export async function listerDevoirs(
   classeId: string,
   periodeId?: string
@@ -470,8 +451,10 @@ export interface DashboardData {
     nombreClasses: number;
     nombreEleves: number;
     nombreSaisiesEnAttente: number;
+    nombreDevoirs: number;
     periodeEnCours: string;
   };
+  periode: { id: string; nom: string; anneeScolaire: string } | null;
   saisiesEnAttente: {
     id: string;
     nomDevoir: string;
@@ -490,7 +473,9 @@ export interface DashboardData {
   }[];
 }
 
-export async function obtenirDashboard(): Promise<DashboardData> {
-  const { data } = await api.get("/dashboard");
+export async function obtenirDashboard(periodeId?: string): Promise<DashboardData> {
+  const { data } = await api.get("/dashboard", {
+    params: periodeId ? { periodeId } : undefined,
+  });
   return data;
 }

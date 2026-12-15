@@ -9,27 +9,53 @@ import {
   DashboardData,
 } from "../lib/api";
 import { Skeleton, SkeletonCarte } from "../components/Skeleton";
+import { usePeriode } from "../lib/periode";
 
 export default function Dashboard() {
   useRequireAuth();
+  const { periodeId, chargement: chargementPeriodes } = usePeriode();
 
   const [data, setData] = useState<DashboardData | null>(null);
   const [modeBeta, setModeBeta] = useState(true);
   const [chargement, setChargement] = useState(true);
+  const [actualisation, setActualisation] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      obtenirDashboard(),
-      obtenirAbonnementActif().catch(() => null),
-    ])
-      .then(([dash, abo]) => {
-        setData(dash);
-        setModeBeta(abo?.modeBeta !== false);
-      })
-      .catch(() => setErreur("Impossible de charger le tableau de bord."))
-      .finally(() => setChargement(false));
+    obtenirAbonnementActif()
+      .then((abo) => setModeBeta(abo?.modeBeta !== false))
+      .catch(() => {});
   }, []);
+
+  // Recharge toutes les données du tableau de bord à chaque changement de période
+  useEffect(() => {
+    if (!periodeId) {
+      if (!chargementPeriodes) {
+        setErreur("Aucune période disponible pour le moment.");
+        setChargement(false);
+      }
+      return;
+    }
+    let annule = false;
+    setActualisation(true);
+    obtenirDashboard(periodeId)
+      .then((dash) => {
+        if (annule) return;
+        setData(dash);
+        setErreur(null);
+      })
+      .catch(() => {
+        if (!annule) setErreur("Impossible de charger le tableau de bord.");
+      })
+      .finally(() => {
+        if (annule) return;
+        setChargement(false);
+        setActualisation(false);
+      });
+    return () => {
+      annule = true;
+    };
+  }, [periodeId, chargementPeriodes]);
 
   if (chargement) {
     return (
@@ -79,10 +105,14 @@ export default function Dashboard() {
     <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
       <Navbar />
 
-      <main className="p-6 max-w-2xl mx-auto">
+      <main
+        className={`p-6 max-w-2xl mx-auto transition-opacity ${
+          actualisation ? "opacity-60" : ""
+        }`}
+      >
         <div className="mb-8">
           <h1 className="font-landing italic text-3xl mb-1">Tableau de bord</h1>
-          <p className="text-sm text-ivoire/50">{resume.periodeEnCours}</p>
+          <p className="text-sm text-champagne/80">{resume.periodeEnCours}</p>
         </div>
 
         {debutant && (
@@ -148,7 +178,7 @@ export default function Dashboard() {
           </section>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 text-center">
             <p className="text-2xl font-semibold text-champagne">
               {resume.nombreClasses}
@@ -160,6 +190,12 @@ export default function Dashboard() {
               {resume.nombreEleves}
             </p>
             <p className="text-xs text-ivoire/50 mt-1">Élèves</p>
+          </div>
+          <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 text-center">
+            <p className="text-2xl font-semibold text-champagne">
+              {resume.nombreDevoirs}
+            </p>
+            <p className="text-xs text-ivoire/50 mt-1">Devoirs</p>
           </div>
           <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 text-center">
             <p className="text-2xl font-semibold text-champagne">
@@ -196,7 +232,9 @@ export default function Dashboard() {
           {saisiesEnAttente.length === 0 ? (
             <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-6 text-center">
               <p className="text-sm text-ivoire/50">
-                Aucune saisie en cours. Tout est à jour ✓
+                {resume.nombreDevoirs === 0
+                  ? "Aucun devoir pour cette période."
+                  : "Aucune saisie en cours. Tout est à jour ✓"}
               </p>
             </div>
           ) : (

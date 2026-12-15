@@ -93,30 +93,6 @@ export const schemaEnregistrementNotes = z.object({
     .min(1, "Au moins une note est requise."),
 });
 
-export const schemaPeriode = z.object({
-  nom: z.string().trim().min(1, "Le nom de la période est requis.").max(100),
-  annee_scolaire: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{4}$/, "Format année scolaire attendu : 2026-2027."),
-  date_debut: z.string().min(1, "Date de début requise."),
-  date_fin: z.string().min(1, "Date de fin requise."),
-});
-
-/** Mise à jour partielle d'une période */
-export const schemaPeriodeUpdate = z.object({
-  nom: z.string().trim().min(1, "Le nom de la période est requis.").max(100).optional(),
-  annee_scolaire: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{4}$/, "Format année scolaire attendu : 2026-2027.")
-    .optional(),
-  date_debut: z.string().min(1, "Date de début requise.").optional(),
-  date_fin: z.string().min(1, "Date de fin requise.").optional(),
-}).refine((d) => Object.keys(d).length > 0, {
-  message: "Au moins un champ doit être fourni pour la mise à jour.",
-});
-
 export const schemaProfil = z.object({
   nom: z.string().trim().min(1).max(100).optional(),
   prenom: z.string().trim().min(1).max(100).optional(),

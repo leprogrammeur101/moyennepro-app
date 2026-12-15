@@ -4,12 +4,21 @@ import { Classe } from "../../entities/Classe";
 import { Devoir } from "../../entities/Devoir";
 import { Note } from "../../entities/Note";
 import { Eleve } from "../../entities/Eleve";
+import {
+    obtenirPeriode,
+    obtenirPeriodeCourante,
+} from "../periodes/periodes.service";
 
-export async function obtenirDashboard(enseignantId: string) {
+export async function obtenirDashboard(enseignantId: string, periodeId?: string) {
     const classeRepo = AppDataSource.getRepository(Classe);
     const devoirRepo = AppDataSource.getRepository(Devoir);
     const noteRepo = AppDataSource.getRepository(Note);
     const eleveRepo = AppDataSource.getRepository(Eleve);
+
+    // 0. Période affichée : celle demandée, sinon le trimestre en cours
+    const periode = periodeId
+        ? await obtenirPeriode(periodeId)
+        : await obtenirPeriodeCourante();
 
     // 1. Classes de l'enseignant
     const classes = await classeRepo.find({
@@ -20,13 +29,15 @@ export async function obtenirDashboard(enseignantId: string) {
 
     const classeIds = classes.map((c) => c.id);
 
-    // 2. Tous les devoirs de ces classes
-    const devoirs = classeIds.length
+    // 2. Devoirs de ces classes pour la période sélectionnée uniquement
+    const devoirs = classeIds.length && periode
         ? await devoirRepo
             .createQueryBuilder("devoir")
             .leftJoinAndSelect("devoir.classe", "classe")
             .leftJoinAndSelect("devoir.notes", "notes")
+            .innerJoin("devoir.periode", "periode")
             .where("classe.id IN (:...classeIds)", { classeIds })
+            .andWhere("periode.id = :periodeId", { periodeId: periode.id })
             .orderBy("devoir.date", "DESC")
             .getMany()
         : [];
@@ -107,9 +118,15 @@ export async function obtenirDashboard(enseignantId: string) {
         resume: {
             nombreClasses: classes.length,
             nombreEleves,
+            nombreDevoirs: devoirs.length,
             nombreSaisiesEnAttente: saisiesEnAttente.length,
-            periodeEnCours: "Période en cours", // on pourra l’améliorer plus tard
+            periodeEnCours: periode
+                ? `${periode.nom} · ${periode.annee_scolaire}`
+                : "Aucune période",
         },
+        periode: periode
+            ? { id: periode.id, nom: periode.nom, anneeScolaire: periode.annee_scolaire }
+            : null,
         saisiesEnAttente: saisiesLimitees,
         classes: classesEnrichies,
     };

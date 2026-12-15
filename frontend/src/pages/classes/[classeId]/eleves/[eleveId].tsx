@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import {
   obtenirFicheEleve,
   modifierEleve,
-  listerPeriodes,
   FicheEleve,
-  Periode,
 } from "../../../../lib/api";
 import { useRequireAuth } from "../../../../lib/useAuth";
 import Navbar from "../../../../components/Navbar";
 import BoutonRetour from "../../../../components/BoutonRetour";
 import { Skeleton, SkeletonTableau } from "../../../../components/Skeleton";
 import { useToast } from "../../../../components/Toast";
+import { usePeriode } from "../../../../lib/periode";
 
 const REGEX_MATRICULE = /^\d{8}[A-Za-z]$/;
 
@@ -23,8 +22,7 @@ export default function FicheElevePage() {
   const { showToast } = useToast();
 
   const [fiche, setFiche] = useState<FicheEleve | null>(null);
-  const [periodes, setPeriodes] = useState<Periode[]>([]);
-  const [periodeId, setPeriodeId] = useState<string>("");
+  const { periodeId, periode } = usePeriode();
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -34,21 +32,11 @@ export default function FicheElevePage() {
   const [matricule, setMatricule] = useState("");
   const [sauvegarde, setSauvegarde] = useState(false);
 
-  useEffect(() => {
-    listerPeriodes().then((liste) => {
-      setPeriodes(liste);
-    });
-  }, []);
-
   function chargerFiche() {
-    if (!classeId || !eleveId) return;
+    if (!classeId || !eleveId || !periodeId) return;
     setChargement(true);
     setErreur(null);
-    obtenirFicheEleve(
-      classeId as string,
-      eleveId as string,
-      periodeId || undefined
-    )
+    obtenirFicheEleve(classeId as string, eleveId as string, periodeId)
       .then((f) => {
         setFiche(f);
         setNom(f.eleve.nom);
@@ -206,19 +194,10 @@ export default function FicheElevePage() {
                   {fiche.moyenne !== null ? fiche.moyenne : "—"}
                 </p>
               </div>
-              {periodes.length > 0 && (
-                <select
-                  value={periodeId}
-                  onChange={(e) => setPeriodeId(e.target.value)}
-                  className="rounded-xl bg-obsidienne-light border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
-                >
-                  <option value="">Toutes les périodes</option>
-                  {periodes.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nom} ({p.annee_scolaire})
-                    </option>
-                  ))}
-                </select>
+              {periode && (
+                <p className="text-sm text-champagne/80">
+                  {periode.nom} · {periode.annee_scolaire}
+                </p>
               )}
             </div>
 
@@ -226,7 +205,7 @@ export default function FicheElevePage() {
 
             {fiche.notes.length === 0 ? (
               <p className="text-sm text-ivoire/50">
-                Aucun devoir pour cette période / classe.
+                Aucun devoir pour cette période.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -245,8 +224,7 @@ export default function FicheElevePage() {
                             ? "Interrogation"
                             : "Devoir"}{" "}
                           /{n.baremeMax} · coeff. {n.coefficient} · {n.date}
-                          {!periodeId && ` · ${n.periodeNom}`}
-                        </p>
+                                                  </p>
                       </div>
                       <div className="text-right shrink-0">
                         {n.absent ? (

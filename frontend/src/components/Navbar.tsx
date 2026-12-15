@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { deconnecter, obtenirEnseignantLocal, EnseignantLocal } from "../lib/useAuth";
+import SelecteurPeriode from "./SelecteurPeriode";
 
 const ONGLETS = [
   { href: "/dashboard", label: "Tableau de bord" },
@@ -45,7 +46,7 @@ export default function Navbar() {
 
   return (
     <nav className="bg-obsidienne text-ivoire sticky top-0 z-20 border-b border-champagne/10">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center h-14">
         {/* Logo → Dashboard */}
         <Link
           href="/dashboard"
@@ -69,6 +70,11 @@ export default function Navbar() {
               {onglet.label}
             </Link>
           ))}
+        </div>
+
+        {/* Sélecteur de période — visible partout (desktop + mobile) */}
+        <div className="ml-auto sm:ml-0 mr-2 sm:mr-3 shrink-0">
+          <SelecteurPeriode />
         </div>
 
         {/* Menu compte — desktop */}

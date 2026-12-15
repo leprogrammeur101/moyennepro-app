@@ -24,6 +24,9 @@ import {
   schemaEleve,
 } from "../../lib/validation";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const classesRouter = Router();
 classesRouter.use(exigerAuthentification);
 
@@ -195,10 +198,19 @@ classesRouter.get(
   "/dashboard",
   async (req: RequeteAuthentifiee, res: Response) => {
     try {
-      const data = await obtenirDashboard(req.enseignantId!);
+      const periodeId =
+        typeof req.query.periodeId === "string" && req.query.periodeId
+          ? req.query.periodeId
+          : undefined;
+      if (periodeId && !UUID_REGEX.test(periodeId)) {
+        res.status(400).json({ message: "Identifiant de période invalide." });
+        return;
+      }
+      const data = await obtenirDashboard(req.enseignantId!, periodeId);
       res.json(data);
     } catch (err: any) {
-      res.status(500).json({ message: err.message || "Erreur serveur" });
+      const status = err.message === "Période introuvable." ? 404 : 500;
+      res.status(status).json({ message: err.message || "Erreur serveur" });
     }
   }
 );

@@ -2,6 +2,7 @@ import type { AppProps } from "next/app";
 import { useEffect } from "react";
 import "../styles/globals.css";
 import { ToastProvider, useToast } from "../components/Toast";
+import { PeriodeProvider } from "../lib/periode";
 
 function NetworkToasts() {
   const { showToast } = useToast();
@@ -39,7 +40,9 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <ToastProvider>
       <NetworkToasts />
-      <Component {...pageProps} />
+      <PeriodeProvider>
+        <Component {...pageProps} />
+      </PeriodeProvider>
     </ToastProvider>
   );
 }

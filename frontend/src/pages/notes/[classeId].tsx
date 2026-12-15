@@ -2,10 +2,8 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import {
   getResultatsClasse,
-  listerPeriodes,
   telechargerPdfResultats,
   ResultatClasse,
-  Periode,
 } from "../../lib/api";
 import { echapperCsv } from "../../lib/csv";
 import { useRequireAuth } from "../../lib/useAuth";
@@ -14,34 +12,20 @@ import BoutonRetour from "../../components/BoutonRetour";
 import { Skeleton, SkeletonTableau } from "../../components/Skeleton";
 import ModaleUpgrade from "../../components/ModaleUpgrade";
 import { useToast } from "../../components/Toast";
+import { usePeriode } from "../../lib/periode";
 
 export default function ResultatsClasse() {
   useRequireAuth();
   const router = useRouter();
-  const { classeId, periodeId: periodeIdQuery } = router.query;
+  const { classeId } = router.query;
 
-  const [periodes, setPeriodes] = useState<Periode[]>([]);
-  const [periodeId, setPeriodeId] = useState("");
+  const { periodes, periodeId, periode } = usePeriode();
   const [resultats, setResultats] = useState<ResultatClasse | null>(null);
   const [chargement, setChargement] = useState(true);
   const [export_, setExport] = useState(false);
   const { showToast } = useToast();
   const [modaleUpgradeOuverte, setModaleUpgradeOuverte] = useState(false);
   const [messageLimite, setMessageLimite] = useState("");
-
-  useEffect(() => {
-    listerPeriodes().then((liste) => {
-      setPeriodes(liste);
-      if (liste.length === 0) return;
-
-      // Priorité : query ?periodeId=… si valide, sinon première période
-      const depuisQuery =
-        typeof periodeIdQuery === "string"
-          ? liste.find((p) => p.id === periodeIdQuery)
-          : undefined;
-      setPeriodeId(depuisQuery?.id || liste[0].id);
-    });
-  }, [periodeIdQuery]);
 
   useEffect(() => {
     if (!classeId || !periodeId) return;
@@ -53,7 +37,6 @@ export default function ResultatsClasse() {
 
   function exporterCsv() {
     if (!resultats) return;
-    const periode = periodes.find((p) => p.id === periodeId);
     const nomPeriode = periode
       ? `${periode.nom}_${periode.annee_scolaire}`.
           replace(/\s+/g, "_")
@@ -139,8 +122,7 @@ export default function ResultatsClasse() {
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour href={hrefRetour} label="Retour à la classe" />
           <p className="text-sm text-ivoire/50">
-            Aucune période créée pour l&apos;instant — crée-en une depuis la
-            page de la classe.
+            Chargement des périodes…
           </p>
         </main>
       </div>
@@ -157,17 +139,11 @@ export default function ResultatsClasse() {
           <h1 className="font-landing italic text-xl sm:text-2xl">
             Moyennes et rangs
           </h1>
-          <select
-            value={periodeId}
-            onChange={(e) => setPeriodeId(e.target.value)}
-            className="w-full sm:w-auto max-w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
-          >
-            {periodes.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom} ({p.annee_scolaire})
-              </option>
-            ))}
-          </select>
+          {periode && (
+            <p className="text-sm text-champagne/80">
+              {periode.nom} · {periode.annee_scolaire}
+            </p>
+          )}
         </div>
 
         {chargement ? (
