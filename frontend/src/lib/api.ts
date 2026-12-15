@@ -325,9 +325,12 @@ export async function enregistrerNotes(
 export interface ApercuColonnes {
   colonneNom: string | null;
   colonnePrenom: string | null;
+  /** true si une seule colonne contient nom + prénom combinés */
+  colonneCombinee?: boolean;
   colonneMatricule: string | null;
   colonnesDisponibles: string[];
   apercu: { ligne: number; valeurs: Record<string, string> }[];
+  ligneEntetes?: number;
 }
 
 export interface DonneesNouvelleClasse {

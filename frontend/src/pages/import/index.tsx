@@ -90,7 +90,9 @@ export default function ImportExcel() {
   async function confirmerImport() {
     const cible = construireCible();
     if (!fichier || !colonneNomChoisie || !colonnePrenomChoisie || !cible) {
-      setErreur("Sélectionne les colonnes Nom et Prénom avant de confirmer.");
+      setErreur(
+        "Sélectionne au moins la colonne du nom (et du prénom, ou la même colonne si combinée)."
+      );
       return;
     }
     setErreur(null);
@@ -111,7 +113,13 @@ export default function ImportExcel() {
     }
   }
 
-  const detectionReussie = apercu?.colonneNom && apercu?.colonnePrenom;
+  const modeCombine =
+    !!apercu?.colonneCombinee ||
+    (colonneNomChoisie !== "" && colonneNomChoisie === colonnePrenomChoisie);
+
+  const detectionReussie =
+    !!apercu?.colonneNom &&
+    (!!apercu?.colonnePrenom || !!apercu?.colonneCombinee);
 
   return (
     <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
@@ -208,7 +216,20 @@ export default function ImportExcel() {
 
         {etape === "apercu" && apercu && (
           <div>
-            {detectionReussie ? (
+            {modeCombine ? (
+              <p className="text-sm text-ivoire/70 mb-3 leading-relaxed">
+                Colonne combinée détectée :{" "}
+                <strong className="text-champagne">{colonneNomChoisie}</strong>
+                {" "}
+                (nom + prénom dans la même cellule). Le nom de famille sera
+                pris comme premier mot, le reste comme prénom(s).
+                {apercu.colonneMatricule && (
+                  <>
+                    {" "}Matricule : <strong>{apercu.colonneMatricule}</strong>.
+                  </>
+                )}
+              </p>
+            ) : detectionReussie ? (
               <p className="text-sm text-ivoire/70 mb-3">
                 Colonnes détectées : <strong>{apercu.colonneNom}</strong> (nom),
                 {" "}
@@ -218,23 +239,31 @@ export default function ImportExcel() {
                     , <strong>{apercu.colonneMatricule}</strong> (matricule)
                   </>
                 )}
-                . Vérifie l'aperçu ci-dessous avant de confirmer.
+                . Vérifie l&apos;aperçu ci-dessous avant de confirmer.
               </p>
             ) : (
               <p className="text-sm text-champagne/80 mb-3">
                 Détection automatique incertaine — sélectionne manuellement les
-                colonnes correspondantes ci-dessous.
+                colonnes. Si nom et prénom sont dans la même colonne, choisis
+                la même pour les deux listes.
               </p>
             )}
 
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
               <div className="flex-1">
                 <label className="text-xs text-ivoire/50 block mb-1">
-                  Colonne Nom
+                  Colonne Nom{modeCombine ? " (+ Prénom)" : ""}
                 </label>
                 <select
                   value={colonneNomChoisie}
-                  onChange={(e) => setColonneNomChoisie(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setColonneNomChoisie(v);
+                    // Si on était en mode combiné, garder prénom synchronisé
+                    if (modeCombine || colonnePrenomChoisie === colonneNomChoisie) {
+                      setColonnePrenomChoisie(v);
+                    }
+                  }}
                   className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
                 >
                   <option value="">— Choisir —</option>
@@ -245,23 +274,25 @@ export default function ImportExcel() {
                   ))}
                 </select>
               </div>
-              <div className="flex-1">
-                <label className="text-xs text-ivoire/50 block mb-1">
-                  Colonne Prénom
-                </label>
-                <select
-                  value={colonnePrenomChoisie}
-                  onChange={(e) => setColonnePrenomChoisie(e.target.value)}
-                  className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
-                >
-                  <option value="">— Choisir —</option>
-                  {apercu.colonnesDisponibles.map((col) => (
-                    <option key={col} value={col}>
-                      {col}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {!modeCombine && (
+                <div className="flex-1">
+                  <label className="text-xs text-ivoire/50 block mb-1">
+                    Colonne Prénom
+                  </label>
+                  <select
+                    value={colonnePrenomChoisie}
+                    onChange={(e) => setColonnePrenomChoisie(e.target.value)}
+                    className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
+                  >
+                    <option value="">— Choisir —</option>
+                    {apercu.colonnesDisponibles.map((col) => (
+                      <option key={col} value={col}>
+                        {col}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="flex-1">
                 <label className="text-xs text-ivoire/50 block mb-1">
                   Colonne Matricule (optionnel)
@@ -280,6 +311,14 @@ export default function ImportExcel() {
                 </select>
               </div>
             </div>
+
+            {modeCombine && (
+              <p className="text-xs text-ivoire/45 mb-3">
+                Astuce : tu peux forcer deux colonnes séparées en changeant
+                manuellement « Colonne Nom » puis en désélectionnant le mode
+                combiné (choisis une autre colonne pour le prénom si besoin).
+              </p>
+            )}
 
             <div className="overflow-x-auto mb-4">
               <table className="w-full text-sm border border-champagne/10 bg-obsidienne-light rounded-2xl overflow-hidden">
