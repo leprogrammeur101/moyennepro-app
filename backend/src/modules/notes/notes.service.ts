@@ -11,7 +11,9 @@ export interface ResultatEleve {
   prenom: string;
   matricule?: string | null;
   moyenne: number | null;
+  /** Rang dans la classe ; deux élèves à la même moyenne partagent le même rang. */
   rang: number | null;
+  exaequo: boolean;
 }
 
 export interface ResultatClasse {
@@ -51,6 +53,7 @@ export interface FeuilleLigne {
   cellules: Record<string, FeuilleCellule>; // clé = devoirId
   moyenne: number | null;
   rang: number | null;
+  exaequo: boolean;
 }
 
 export interface Feuille {
@@ -121,14 +124,28 @@ async function calculerClasse(
   const completude =
     eleves.length > 0 ? Math.round((nbComplets / eleves.length) * 100) : 0;
 
-  // Rang visible uniquement quand toute la classe est complète
-  const rangs = new Map<string, number>();
+  // Rang visible uniquement quand toute la classe est complète.
+  // Ex æquo : même moyenne = même rang, le suivant saute (1, 2, 2, 4).
+  const rangs = new Map<string, { rang: number; exaequo: boolean }>();
   if (completude === 100) {
-    [...calcules]
-      .sort((a, b) => (b.moyenne ?? -1) - (a.moyenne ?? -1))
-      .forEach((r, index) => {
-        if (r.moyenne !== null) rangs.set(r.eleve.id, index + 1);
+    const classes = calcules
+      .filter((r) => r.moyenne !== null)
+      .sort((a, b) => (b.moyenne as number) - (a.moyenne as number));
+    const effectifParMoyenne = new Map<number, number>();
+    for (const r of classes) {
+      effectifParMoyenne.set(
+        r.moyenne as number,
+        (effectifParMoyenne.get(r.moyenne as number) ?? 0) + 1
+      );
+    }
+    let rang = 0;
+    classes.forEach((r, index) => {
+      if (index === 0 || r.moyenne !== classes[index - 1].moyenne) rang = index + 1;
+      rangs.set(r.eleve.id, {
+        rang,
+        exaequo: (effectifParMoyenne.get(r.moyenne as number) ?? 1) > 1,
       });
+    });
   }
 
   return { devoirs, calcules, completude, rangs };
@@ -151,7 +168,8 @@ export async function calculerResultatsClasse(
     prenom: r.eleve.prenom,
     matricule: r.eleve.matricule ?? null,
     moyenne: r.moyenne,
-    rang: rangs.get(r.eleve.id) ?? null,
+    rang: rangs.get(r.eleve.id)?.rang ?? null,
+    exaequo: rangs.get(r.eleve.id)?.exaequo ?? false,
   }));
 
   // Classe complète : classement par rang ; sinon ordre alphabétique
@@ -205,7 +223,8 @@ export async function obtenirFeuille(
       matricule: r.eleve.matricule ?? null,
       cellules,
       moyenne: r.moyenne,
-      rang: rangs.get(r.eleve.id) ?? null,
+      rang: rangs.get(r.eleve.id)?.rang ?? null,
+      exaequo: rangs.get(r.eleve.id)?.exaequo ?? false,
     };
   });
 

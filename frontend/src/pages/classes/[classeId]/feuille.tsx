@@ -13,6 +13,7 @@ import {
 } from "../../../lib/api";
 import { useRequireAuth } from "../../../lib/useAuth";
 import { usePeriode } from "../../../lib/periode";
+import { formaterRang } from "../../../lib/rang";
 import Navbar from "../../../components/Navbar";
 import BoutonRetour from "../../../components/BoutonRetour";
 import { SkeletonTableau } from "../../../components/Skeleton";
@@ -730,7 +731,9 @@ export default function FeuilleDeNotes() {
                         {formater(ligne.moyenne)}
                       </td>
                       <td className="px-3 py-1.5 border-b border-champagne/10 text-center text-ivoire/70 group-hover:bg-obsidienne-light">
-                        {ligne.rang ?? "—"}
+                        <span title={ligne.exaequo ? "Ex æquo : même moyenne qu'au moins un autre élève" : undefined}>
+                          {formaterRang(ligne.rang, ligne.exaequo)}
+                        </span>
                       </td>
                     </tr>
                   ))}

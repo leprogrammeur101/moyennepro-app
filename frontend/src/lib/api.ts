@@ -431,6 +431,7 @@ export interface ResultatEleve {
   matricule?: string | null;
   moyenne: number | null;
   rang: number | null;
+  exaequo: boolean;
 }
 
 export interface ResultatClasse {
@@ -518,6 +519,7 @@ export interface FeuilleLigne {
   cellules: Record<string, FeuilleCellule>;
   moyenne: number | null;
   rang: number | null;
+  exaequo: boolean;
 }
 
 export interface Feuille {

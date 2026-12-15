@@ -98,7 +98,7 @@ export async function genererPdfResultats(
       doc.text(r.moyenne !== null ? r.moyenne.toFixed(2) : "—", startX + colEleve, rowY, {
         width: colMoyenne,
       });
-      doc.text(r.rang !== null ? String(r.rang) : "—", startX + colEleve + colMoyenne, rowY, {
+      doc.text(r.rang !== null ? `${r.rang}${r.exaequo ? " ex" : ""}` : "—", startX + colEleve + colMoyenne, rowY, {
         width: colRang,
       });
       doc.moveDown(0.6);

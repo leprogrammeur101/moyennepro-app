@@ -13,6 +13,7 @@ import { Skeleton, SkeletonTableau } from "../../components/Skeleton";
 import ModaleUpgrade from "../../components/ModaleUpgrade";
 import { useToast } from "../../components/Toast";
 import { usePeriode } from "../../lib/periode";
+import { formaterRang } from "../../lib/rang";
 
 export default function ResultatsClasse() {
   useRequireAuth();
@@ -60,7 +61,7 @@ export default function ResultatsClasse() {
         r.moyenne !== null && r.moyenne !== undefined
           ? String(r.moyenne).replace(".", ",")
           : "",
-        r.rang !== null && r.rang !== undefined ? String(r.rang) : "",
+        r.rang !== null && r.rang !== undefined ? formaterRang(r.rang, r.exaequo) : "",
       ].join(";")
     );
 
@@ -188,7 +189,7 @@ export default function ResultatsClasse() {
                           : "text-ivoire/60"
                       }
                     >
-                      {r.rang ?? "—"}
+                      {formaterRang(r.rang, r.exaequo)}
                     </span>
                   </div>
                 </div>
@@ -229,10 +230,10 @@ export default function ResultatsClasse() {
                       <td className="border-b border-champagne/5 px-3 py-2">
                         {r.rang === 1 ? (
                           <span className="text-champagne font-medium">
-                            {r.rang}
+                            {formaterRang(r.rang, r.exaequo)}
                           </span>
                         ) : (
-                          r.rang ?? "—"
+                          formaterRang(r.rang, r.exaequo)
                         )}
                       </td>
                     </tr>
