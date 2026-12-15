@@ -4,7 +4,7 @@ import { Periode } from "../../entities/Periode";
 /**
  * Le système scolaire ivoirien compte 3 trimestres par an : ils sont
  * prédéfinis et créés automatiquement (aucune saisie par l'enseignant).
- * Les dates sont indicatives : elles servent surtout à présélectionner
+ * Les dates suivent le calendrier officiel et servent à présélectionner
  * le trimestre en cours.
  */
 export const NOMS_TRIMESTRES = [
@@ -20,13 +20,28 @@ export function anneeScolaireCourante(date: Date = new Date()): string {
   return `${debut}-${debut + 1}`;
 }
 
+/** Calendrier officiel par année scolaire (à compléter chaque année). */
+const CALENDRIER_OFFICIEL: Record<
+  string,
+  { nom: string; date_debut: string; date_fin: string }[]
+> = {
+  "2026-2027": [
+    { nom: NOMS_TRIMESTRES[0], date_debut: "2026-09-14", date_fin: "2026-12-04" },
+    { nom: NOMS_TRIMESTRES[1], date_debut: "2026-12-07", date_fin: "2027-03-12" },
+    // Les examens suivent jusqu'à la fin de l'année scolaire (30/07/2027).
+    { nom: NOMS_TRIMESTRES[2], date_debut: "2027-03-15", date_fin: "2027-06-11" },
+  ],
+};
+
+/** Dates officielles si connues, sinon dates approximatives. */
 function trimestresDeLAnnee(anneeScolaire: string) {
+  if (CALENDRIER_OFFICIEL[anneeScolaire]) return CALENDRIER_OFFICIEL[anneeScolaire];
   const debut = Number(anneeScolaire.slice(0, 4));
   const fin = debut + 1;
   return [
-    { nom: NOMS_TRIMESTRES[0], date_debut: `${debut}-09-01`, date_fin: `${debut}-12-15` },
-    { nom: NOMS_TRIMESTRES[1], date_debut: `${debut}-12-16`, date_fin: `${fin}-03-31` },
-    { nom: NOMS_TRIMESTRES[2], date_debut: `${fin}-04-01`, date_fin: `${fin}-07-15` },
+    { nom: NOMS_TRIMESTRES[0], date_debut: `${debut}-09-14`, date_fin: `${debut}-12-04` },
+    { nom: NOMS_TRIMESTRES[1], date_debut: `${debut}-12-07`, date_fin: `${fin}-03-12` },
+    { nom: NOMS_TRIMESTRES[2], date_debut: `${fin}-03-15`, date_fin: `${fin}-06-11` },
   ];
 }
 
@@ -45,14 +60,21 @@ export function garantirTrimestres(
     const existantes = await repo.find({
       where: { annee_scolaire: anneeScolaire },
     });
-    const noms = new Set(existantes.map((p) => p.nom));
-    const manquantes = trimestresDeLAnnee(anneeScolaire).filter(
-      (t) => !noms.has(t.nom)
-    );
-    if (manquantes.length === 0) return;
-    await repo.save(
-      manquantes.map((t) => repo.create({ ...t, annee_scolaire: anneeScolaire }))
-    );
+    const attendus = trimestresDeLAnnee(anneeScolaire);
+    const parNom = new Map(existantes.map((p) => [p.nom, p]));
+    const aSauver: Periode[] = [];
+    for (const t of attendus) {
+      const p = parNom.get(t.nom);
+      if (!p) {
+        aSauver.push(repo.create({ ...t, annee_scolaire: anneeScolaire }));
+      } else if (p.date_debut !== t.date_debut || p.date_fin !== t.date_fin) {
+        // Trimestres prédéfinis : les dates officielles font foi
+        p.date_debut = t.date_debut;
+        p.date_fin = t.date_fin;
+        aSauver.push(p);
+      }
+    }
+    if (aSauver.length > 0) await repo.save(aSauver);
   });
   verrou = tache.catch(() => undefined);
   return tache;
