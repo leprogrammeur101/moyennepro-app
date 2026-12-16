@@ -12,6 +12,7 @@ import { Note } from "./entities/Note";
 import { Abonnement } from "./entities/Abonnement";
 import { Paiement } from "./entities/Paiement";
 import { ExportCompteur } from "./entities/ExportCompteur";
+import { Appreciation } from "./entities/Appreciation";
 
 dotenv.config();
 
@@ -40,6 +41,7 @@ const common = {
     Abonnement,
     Paiement,
     ExportCompteur,
+    Appreciation,
   ],
   // Résolu via __dirname pour fonctionner aussi bien en `ts-node` (src)
   // qu'en production (dist/migrations/*.js).

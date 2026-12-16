@@ -3,6 +3,7 @@ import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { evaluerNotes, EtatNote } from "../../lib/calcul";
+import { obtenirAppreciation } from "./appreciations.service";
 import { obtenirClasse } from "./classes.service";
 
 /** Format officiel : 8 chiffres + 1 lettre (ex. 12345678A) */
@@ -42,6 +43,8 @@ export interface FicheEleve {
   classeId: string;
   notes: NoteEleveDetail[];
   moyenne: number | null;
+  /** Appréciation de l'enseignant pour la période demandée (null si aucune). */
+  appreciation: string | null;
 }
 
 /**
@@ -206,6 +209,7 @@ export async function obtenirFicheEleve(
     classeId,
     notes,
     moyenne,
+    appreciation: periodeId ? await obtenirAppreciation(eleveId, periodeId) : null,
   };
 }
 

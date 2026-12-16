@@ -150,6 +150,11 @@ export const schemaGroupeMeilleure = z.object({
     .max(20),
 });
 
+export const schemaAppreciation = z.object({
+  periodeId: z.string().uuid("Identifiant de période invalide."),
+  texte: z.string().max(300, "L'appréciation ne peut pas dépasser 300 caractères."),
+});
+
 export const schemaProfil = z.object({
   nom: z.string().trim().min(1).max(100).optional(),
   prenom: z.string().trim().min(1).max(100).optional(),

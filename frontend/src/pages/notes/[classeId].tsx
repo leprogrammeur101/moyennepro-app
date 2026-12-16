@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   getResultatsClasse,
   telechargerPdfResultats,
+  telechargerFichesPdf,
   ResultatClasse,
 } from "../../lib/api";
 import { echapperCsv } from "../../lib/csv";
@@ -14,6 +15,7 @@ import ModaleUpgrade from "../../components/ModaleUpgrade";
 import { useToast } from "../../components/Toast";
 import { usePeriode } from "../../lib/periode";
 import { formaterRang } from "../../lib/rang";
+import { enregistrerFichier, lireErreurBlob } from "../../lib/telechargement";
 
 export default function ResultatsClasse() {
   useRequireAuth();
@@ -111,6 +113,28 @@ export default function ResultatsClasse() {
       }
     } finally {
       setExport(false);
+    }
+  }
+
+  const [fichesEnCours, setFichesEnCours] = useState(false);
+
+  async function telechargerFiches() {
+    if (!classeId || !periodeId) return;
+    setFichesEnCours(true);
+    try {
+      const blob = await telechargerFichesPdf(classeId as string, periodeId);
+      enregistrerFichier(blob, "fiches-classe.pdf");
+      showToast("Fiches PDF téléchargées (une page par élève)", "success");
+    } catch (err: any) {
+      const e = await lireErreurBlob(err);
+      if (e.status === 403 || e.code === "LIMITE_PDF") {
+        setMessageLimite(e.message || "Limite de 5 exports PDF / mois atteinte.");
+        setModaleUpgradeOuverte(true);
+      } else {
+        showToast(e.message || "Erreur lors de l'export des fiches", "error");
+      }
+    } finally {
+      setFichesEnCours(false);
     }
   }
 
@@ -255,6 +279,13 @@ export default function ResultatsClasse() {
                 className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
               >
                 {export_ ? "Génération…" : "Télécharger le PDF"}
+              </button>
+              <button
+                onClick={telechargerFiches}
+                disabled={fichesEnCours}
+                className="w-full sm:w-auto rounded-xl border border-champagne/25 px-4 py-2.5 text-sm hover:border-champagne/50 transition-colors disabled:opacity-60"
+              >
+                {fichesEnCours ? "Génération…" : "Fiches élèves (PDF)"}
               </button>
             </div>
           </>

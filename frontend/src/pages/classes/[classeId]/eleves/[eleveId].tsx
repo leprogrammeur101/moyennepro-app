@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 import {
   obtenirFicheEleve,
   modifierEleve,
+  enregistrerAppreciation,
+  telechargerFichesPdf,
   FicheEleve,
 } from "../../../../lib/api";
+import { suggestionsAppreciation } from "../../../../lib/appreciations";
+import { enregistrerFichier, lireErreurBlob } from "../../../../lib/telechargement";
+import ModaleUpgrade from "../../../../components/ModaleUpgrade";
 import { useRequireAuth } from "../../../../lib/useAuth";
 import Navbar from "../../../../components/Navbar";
 import BoutonRetour from "../../../../components/BoutonRetour";
@@ -14,6 +19,81 @@ import { useToast } from "../../../../components/Toast";
 import { usePeriode } from "../../../../lib/periode";
 
 const REGEX_MATRICULE = /^\d{8}[A-Za-z]$/;
+
+function SectionAppreciation({
+  classeId,
+  eleveId,
+  periodeId,
+  moyenne,
+  initiale,
+}: {
+  classeId: string;
+  eleveId: string;
+  periodeId: string;
+  moyenne: number | null;
+  initiale: string | null;
+}) {
+  const { showToast } = useToast();
+  const [texte, setTexte] = useState(initiale ?? "");
+  const [enregistre, setEnregistre] = useState(initiale ?? "");
+  const [enCours, setEnCours] = useState(false);
+  const suggestions = suggestionsAppreciation(moyenne);
+
+  async function enregistrer() {
+    setEnCours(true);
+    try {
+      const saved = await enregistrerAppreciation(classeId, eleveId, periodeId, texte);
+      setEnregistre(saved ?? "");
+      setTexte(saved ?? "");
+      showToast(saved ? "Appréciation enregistrée" : "Appréciation supprimée", "success");
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || "Impossible d'enregistrer l'appréciation", "error");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  return (
+    <section className="mt-8">
+      <h2 className="font-landing italic text-base mb-1">Appréciation</h2>
+      <p className="text-xs text-ivoire/50 mb-3">
+        Elle apparaît sur la fiche de notes PDF de cet élève pour ce trimestre.
+      </p>
+      <textarea
+        value={texte}
+        onChange={(e) => setTexte(e.target.value.slice(0, 300))}
+        rows={3}
+        placeholder="Écris une appréciation ou choisis une suggestion ci-dessous…"
+        className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+      />
+      <div className="flex items-center justify-between text-xs text-ivoire/40 mt-1 mb-3">
+        <span>{texte.length} / 300</span>
+      </div>
+      {suggestions.length > 0 && (
+        <div className="flex flex-col gap-1.5 mb-3">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setTexte(s)}
+              className="text-left text-xs rounded-lg border border-champagne/15 px-3 py-2 text-ivoire/70 hover:border-champagne/40 hover:text-ivoire"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={enregistrer}
+        disabled={enCours || texte.trim() === enregistre.trim()}
+        className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+      >
+        {enCours ? "Enregistrement…" : "Enregistrer l'appréciation"}
+      </button>
+    </section>
+  );
+}
 
 export default function FicheElevePage() {
   useRequireAuth();
@@ -31,6 +111,29 @@ export default function FicheElevePage() {
   const [prenom, setPrenom] = useState("");
   const [matricule, setMatricule] = useState("");
   const [sauvegarde, setSauvegarde] = useState(false);
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [modaleUpgradeOuverte, setModaleUpgradeOuverte] = useState(false);
+  const [messageLimite, setMessageLimite] = useState("");
+
+  async function telechargerFiche() {
+    if (!classeId || !eleveId || !periodeId) return;
+    setExportEnCours(true);
+    try {
+      const blob = await telechargerFichesPdf(classeId as string, periodeId, eleveId as string);
+      enregistrerFichier(blob, "fiche-eleve.pdf");
+      showToast("Fiche PDF téléchargée", "success");
+    } catch (err: any) {
+      const e = await lireErreurBlob(err);
+      if (e.status === 403 || e.code === "LIMITE_PDF") {
+        setMessageLimite(e.message || "Limite de 5 exports PDF / mois atteinte.");
+        setModaleUpgradeOuverte(true);
+      } else {
+        showToast(e.message || "Erreur lors de l'export PDF", "error");
+      }
+    } finally {
+      setExportEnCours(false);
+    }
+  }
 
   function chargerFiche() {
     if (!classeId || !eleveId || !periodeId) return;
@@ -199,6 +302,14 @@ export default function FicheElevePage() {
                   {periode.nom} · {periode.annee_scolaire}
                 </p>
               )}
+              <button
+                type="button"
+                onClick={telechargerFiche}
+                disabled={exportEnCours}
+                className="ml-auto rounded-xl border border-champagne/30 px-3 py-2 text-sm text-champagne hover:border-champagne/60 disabled:opacity-60"
+              >
+                {exportEnCours ? "Génération…" : "Fiche PDF"}
+              </button>
             </div>
 
             <h2 className="font-landing italic text-base mb-3">Notes</h2>
@@ -279,9 +390,25 @@ export default function FicheElevePage() {
                 ))}
               </ul>
             )}
+
+            {periodeId && (
+              <SectionAppreciation
+                key={`${fiche.eleve.id}-${periodeId}`}
+                classeId={classeId as string}
+                eleveId={fiche.eleve.id}
+                periodeId={periodeId}
+                moyenne={fiche.moyenne}
+                initiale={fiche.appreciation}
+              />
+            )}
           </>
         )}
       </main>
+      <ModaleUpgrade
+        ouvert={modaleUpgradeOuverte}
+        onFermer={() => setModaleUpgradeOuverte(false)}
+        message={messageLimite}
+      />
     </div>
   );
 }

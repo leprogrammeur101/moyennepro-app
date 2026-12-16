@@ -18,10 +18,12 @@ import {
   obtenirFicheEleve,
 } from "./eleves.service";
 import { obtenirDashboard } from "./dashboard.service";
+import { enregistrerAppreciation } from "./appreciations.service";
 import {
   parserOuErreur,
   schemaClasse,
   schemaEleve,
+  schemaAppreciation,
 } from "../../lib/validation";
 
 const UUID_REGEX =
@@ -155,6 +157,27 @@ classesRouter.get(
       res.json(fiche);
     } catch (err: any) {
       res.status(404).json({ message: err.message });
+    }
+  }
+);
+
+// Appréciation de l'enseignant sur l'élève pour une période (texte vide = suppression)
+classesRouter.put(
+  "/classes/:classeId/eleves/:eleveId/appreciation",
+  async (req: RequeteAuthentifiee, res: Response) => {
+    try {
+      const { periodeId, texte } = parserOuErreur(schemaAppreciation, req.body);
+      const appreciation = await enregistrerAppreciation(
+        req.enseignantId!,
+        req.params.classeId,
+        req.params.eleveId,
+        periodeId,
+        texte
+      );
+      res.json({ appreciation });
+    } catch (err: any) {
+      const status = /introuvable/i.test(err?.message ?? "") ? 404 : 400;
+      res.status(status).json({ message: err.message });
     }
   }
 );

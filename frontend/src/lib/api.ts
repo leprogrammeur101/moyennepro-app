@@ -211,6 +211,8 @@ export interface FicheEleve {
   classeId: string;
   notes: NoteEleveDetail[];
   moyenne: number | null;
+  /** Appréciation de l'enseignant pour la période demandée. */
+  appreciation: string | null;
 }
 
 export async function obtenirFicheEleve(
@@ -382,6 +384,32 @@ export async function telechargerPdfResultats(
     { responseType: "blob" }
   );
   return data;
+}
+
+/** Fiches de notes en PDF : toute la classe (une page par élève) ou un seul élève. */
+export async function telechargerFichesPdf(
+  classeId: string,
+  periodeId: string,
+  eleveId?: string
+): Promise<Blob> {
+  const { data } = await api.get(
+    `/classes/${classeId}/periodes/${periodeId}/fiches-pdf`,
+    { params: eleveId ? { eleveId } : undefined, responseType: "blob" }
+  );
+  return data;
+}
+
+export async function enregistrerAppreciation(
+  classeId: string,
+  eleveId: string,
+  periodeId: string,
+  texte: string
+): Promise<string | null> {
+  const { data } = await api.put(
+    `/classes/${classeId}/eleves/${eleveId}/appreciation`,
+    { periodeId, texte }
+  );
+  return data.appreciation;
 }
 
 export type PlanAbonnement = "GRATUIT" | "TRIMESTRIEL" | "ANNUEL";
