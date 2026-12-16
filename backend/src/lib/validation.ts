@@ -80,6 +80,29 @@ export const schemaDevoir = z.object({
   date: z.string().min(1, "La date est requise."),
 });
 
+const dateIso = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide (format AAAA-MM-JJ attendu).");
+
+export const schemaModificationDevoir = z
+  .object({
+    nom: z.string().trim().min(1, "Le nom du devoir est requis.").max(150).optional(),
+    date: dateIso.optional(),
+  })
+  .refine((d) => d.nom !== undefined || d.date !== undefined, {
+    message: "Rien à modifier : indique un nom ou une date.",
+  });
+
+export const schemaCopieDevoirs = z.object({
+  periodeSourceId: z.string().uuid("Identifiant de période invalide."),
+  periodeCibleId: z.string().uuid("Identifiant de période invalide."),
+  devoirIds: z
+    .array(z.string().uuid("Identifiant de devoir invalide."))
+    .min(1, "Choisis au moins un devoir à copier.")
+    .max(100),
+  date: dateIso,
+});
+
 export const schemaNoteLigne = z.object({
   eleveId: z.string().uuid("Identifiant élève invalide."),
   // null = supprimer la note existante (champ vidé côté interface).

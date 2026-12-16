@@ -15,6 +15,8 @@ import BoutonRetour from "../../components/BoutonRetour";
 import { Skeleton } from "../../components/Skeleton";
 import { useToast } from "../../components/Toast";
 import { usePeriode } from "../../lib/periode";
+import ModaleCopieDevoirs from "../../components/ModaleCopieDevoirs";
+import ModaleModifierDevoir from "../../components/ModaleModifierDevoir";
 
 export default function DetailClasse() {
   useRequireAuth();
@@ -26,7 +28,9 @@ export default function DetailClasse() {
 
   const [devoirs, setDevoirs] = useState<Devoir[]>([]);
   const [chargementDevoirs, setChargementDevoirs] = useState(true);
-  const { periodeId, periode: periodeActive } = usePeriode();
+  const { periodeId, periode: periodeActive, periodes } = usePeriode();
+  const [copieOuverte, setCopieOuverte] = useState(false);
+  const [devoirAModifier, setDevoirAModifier] = useState<Devoir | null>(null);
   const [afficherFormulaireDevoir, setAfficherFormulaireDevoir] =
     useState(false);
   const [nomDevoir, setNomDevoir] = useState("");
@@ -178,12 +182,23 @@ export default function DetailClasse() {
             ) : null}
           </h2>
           {nombreEleves > 0 && (
-            <button
-              onClick={() => setAfficherFormulaireDevoir((v) => !v)}
-              className="text-sm text-champagne shrink-0"
-            >
-              {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
-            </button>
+            <div className="flex items-center gap-4 shrink-0">
+              {periodeActive && periodes.length > 1 && (
+                <button
+                  onClick={() => setCopieOuverte(true)}
+                  className="text-sm text-champagne/80 hover:text-champagne"
+                  title="Reprendre les devoirs d'un autre trimestre"
+                >
+                  Copier d&apos;un autre trimestre
+                </button>
+              )}
+              <button
+                onClick={() => setAfficherFormulaireDevoir((v) => !v)}
+                className="text-sm text-champagne"
+              >
+                {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
+              </button>
+            </div>
           )}
         </div>
 
@@ -284,12 +299,20 @@ export default function DetailClasse() {
                     )}
                   </p>
                 </Link>
-                <button
-                  onClick={() => gererSuppressionDevoir(devoir.id)}
-                  className="self-end sm:self-center shrink-0 text-sm text-red-400 hover:text-red-300 px-2 py-1"
-                >
-                  Supprimer
-                </button>
+                <div className="self-end sm:self-center shrink-0 flex items-center gap-1">
+                  <button
+                    onClick={() => setDevoirAModifier(devoir)}
+                    className="text-sm text-champagne/80 hover:text-champagne px-2 py-1"
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    onClick={() => gererSuppressionDevoir(devoir.id)}
+                    className="text-sm text-red-400 hover:text-red-300 px-2 py-1"
+                  >
+                    Supprimer
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -305,6 +328,40 @@ export default function DetailClasse() {
           </Link>
         )}
       </main>
+
+      {copieOuverte && periodeActive && classeId && (
+        <ModaleCopieDevoirs
+          classeId={classeId as string}
+          periodes={periodes}
+          periodeCible={periodeActive}
+          onFermer={() => setCopieOuverte(false)}
+          onTermine={(r) => {
+            setCopieOuverte(false);
+            chargerDevoirs(periodeId);
+            const ignores = r.ignores.length;
+            showToast(
+              `${r.crees} devoir${r.crees > 1 ? "s" : ""} copié${r.crees > 1 ? "s" : ""}` +
+                (ignores > 0
+                  ? ` · ${ignores} ignoré${ignores > 1 ? "s" : ""} (déjà présent${ignores > 1 ? "s" : ""})`
+                  : ""),
+              r.crees > 0 ? "success" : "error"
+            );
+          }}
+        />
+      )}
+
+      {devoirAModifier && classeId && (
+        <ModaleModifierDevoir
+          classeId={classeId as string}
+          devoir={devoirAModifier}
+          onFermer={() => setDevoirAModifier(null)}
+          onModifie={() => {
+            setDevoirAModifier(null);
+            chargerDevoirs(periodeId);
+            showToast("Devoir modifié", "success");
+          }}
+        />
+      )}
     </div>
   );
 }

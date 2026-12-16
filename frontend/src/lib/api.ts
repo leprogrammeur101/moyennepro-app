@@ -618,3 +618,29 @@ export async function obtenirStatistiques(
   });
   return data;
 }
+
+export async function modifierDevoir(
+  classeId: string,
+  devoirId: string,
+  donnees: { nom?: string; date?: string }
+): Promise<void> {
+  await api.put(`/classes/${classeId}/devoirs/${devoirId}`, donnees);
+}
+
+export interface ResultatCopieDevoirs {
+  crees: number;
+  ignores: string[];
+}
+
+export async function copierDevoirs(
+  classeId: string,
+  donnees: {
+    periodeSourceId: string;
+    periodeCibleId: string;
+    devoirIds: string[];
+    date: string;
+  }
+): Promise<ResultatCopieDevoirs> {
+  const { data } = await api.post(`/classes/${classeId}/devoirs/copie`, donnees);
+  return data;
+}
