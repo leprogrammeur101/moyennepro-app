@@ -9,7 +9,9 @@
     "typeorm": "typeorm-ts-node-commonjs",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/data-source.ts",
-    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/data-source.ts"
+    "migration:show": "typeorm-ts-node-commonjs migration:show -d src/data-source.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -41,7 +43,8 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "ts-node-dev": "^2.0.0"
+    "ts-node-dev": "^2.0.0",
+    "vitest": "^2.1.9"
   },
   "overrides": {
     "unzipper": "^0.12.5",

@@ -1,4 +1,4 @@
-import { TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../entities/Devoir";
+import { TypeDevoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "./devoir.constantes";
 
 /** Note réduite à ce qui sert au calcul de la moyenne. */
 export interface NoteCalcul {
@@ -96,4 +96,32 @@ export function evaluerNotes(notes: NoteCalcul[]): EvaluationNotes {
 
 export function calculerMoyenne(notes: NoteCalcul[]): number | null {
   return evaluerNotes(notes).moyenne;
+}
+
+export interface RangEleve {
+  rang: number;
+  exaequo: boolean;
+}
+
+/**
+ * Attribue les rangs (1 = meilleure moyenne). Ex æquo : même moyenne = même
+ * rang, le suivant saute (1, 2, 2, 4). Les moyennes null sont ignorées.
+ */
+export function attribuerRangs(
+  eleves: { id: string; moyenne: number | null }[]
+): Map<string, RangEleve> {
+  const classes = eleves
+    .filter((e): e is { id: string; moyenne: number } => e.moyenne !== null)
+    .sort((a, b) => b.moyenne - a.moyenne);
+
+  const effectif = new Map<number, number>();
+  for (const e of classes) effectif.set(e.moyenne, (effectif.get(e.moyenne) ?? 0) + 1);
+
+  const rangs = new Map<string, RangEleve>();
+  let rang = 0;
+  classes.forEach((e, index) => {
+    if (index === 0 || e.moyenne !== classes[index - 1].moyenne) rang = index + 1;
+    rangs.set(e.id, { rang, exaequo: (effectif.get(e.moyenne) ?? 1) > 1 });
+  });
+  return rangs;
 }

@@ -3,7 +3,14 @@ import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { obtenirClasse } from "../classes/classes.service";
-import { evaluerNotes, valeurRetenue, EtatNote, NoteCalcul } from "../../lib/calcul";
+import {
+  evaluerNotes,
+  valeurRetenue,
+  attribuerRangs,
+  EtatNote,
+  NoteCalcul,
+  RangEleve,
+} from "../../lib/calcul";
 
 export interface ResultatEleve {
   eleveId: string;
@@ -124,29 +131,11 @@ async function calculerClasse(
   const completude =
     eleves.length > 0 ? Math.round((nbComplets / eleves.length) * 100) : 0;
 
-  // Rang visible uniquement quand toute la classe est complète.
-  // Ex æquo : même moyenne = même rang, le suivant saute (1, 2, 2, 4).
-  const rangs = new Map<string, { rang: number; exaequo: boolean }>();
-  if (completude === 100) {
-    const classes = calcules
-      .filter((r) => r.moyenne !== null)
-      .sort((a, b) => (b.moyenne as number) - (a.moyenne as number));
-    const effectifParMoyenne = new Map<number, number>();
-    for (const r of classes) {
-      effectifParMoyenne.set(
-        r.moyenne as number,
-        (effectifParMoyenne.get(r.moyenne as number) ?? 0) + 1
-      );
-    }
-    let rang = 0;
-    classes.forEach((r, index) => {
-      if (index === 0 || r.moyenne !== classes[index - 1].moyenne) rang = index + 1;
-      rangs.set(r.eleve.id, {
-        rang,
-        exaequo: (effectifParMoyenne.get(r.moyenne as number) ?? 1) > 1,
-      });
-    });
-  }
+  // Rang visible uniquement quand toute la classe est complète
+  const rangs =
+    completude === 100
+      ? attribuerRangs(calcules.map((r) => ({ id: r.eleve.id, moyenne: r.moyenne })))
+      : new Map<string, RangEleve>();
 
   return { devoirs, calcules, completude, rangs };
 }

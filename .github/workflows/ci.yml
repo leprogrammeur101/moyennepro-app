@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (typecheck + build)
+    name: Backend (typecheck + tests + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -21,6 +21,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npm test
       - run: npm run build
 
   frontend:
