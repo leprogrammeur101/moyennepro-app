@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import "../styles/globals.css";
 import { ToastProvider, useToast } from "../components/Toast";
 import { PeriodeProvider } from "../lib/periode";
+import BandeauHorsLigne from "../components/BandeauHorsLigne";
+import BandeauInstallation from "../components/BandeauInstallation";
 
 function NetworkToasts() {
   const { showToast } = useToast();
@@ -42,6 +44,8 @@ export default function App({ Component, pageProps }: AppProps) {
       <NetworkToasts />
       <PeriodeProvider>
         <Component {...pageProps} />
+        <BandeauHorsLigne />
+        <BandeauInstallation />
       </PeriodeProvider>
     </ToastProvider>
   );

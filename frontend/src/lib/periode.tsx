@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/router";
 import { listerPeriodes, Periode } from "./api";
 import { estConnecte } from "./useAuth";
+import { prechargerHorsLigne } from "./horsligne";
 
 const CLE_STOCKAGE = "moyennepro_periode";
 
@@ -68,6 +69,19 @@ export function PeriodeProvider({ children }: { children: ReactNode }) {
       annule = true;
     };
   }, [router.pathname, periodes.length]);
+
+  // Prépare le mode hors-ligne : données du trimestre actif + pages de l'app.
+  // Lancé un peu après l'affichage pour ne pas ralentir la page, puis à chaque retour du réseau.
+  useEffect(() => {
+    if (!periodeId) return;
+    const lancer = () => prechargerHorsLigne(periodeId);
+    const minuteur = setTimeout(lancer, 3000);
+    window.addEventListener("online", lancer);
+    return () => {
+      clearTimeout(minuteur);
+      window.removeEventListener("online", lancer);
+    };
+  }, [periodeId]);
 
   const choisirPeriode = useCallback((id: string) => {
     setPeriodeId(id);

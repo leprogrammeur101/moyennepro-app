@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
 import { deconnecterApi } from "./api";
+import { viderDonneesHorsLigne } from "./horsligne";
 
 /**
  * À appeler en tête des pages qui nécessitent une connexion. Redirige
@@ -23,6 +24,7 @@ export function estConnecte(): boolean {
 
 export async function deconnecter() {
   await deconnecterApi();
+  await viderDonneesHorsLigne();
   localStorage.removeItem("enseignant");
   localStorage.removeItem("token"); // legacy
 }

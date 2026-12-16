@@ -1,4 +1,12 @@
 import axios from "axios";
+import {
+  estCacheable,
+  cleRequete,
+  sauverReponse,
+  lireReponse,
+  viderCacheApi,
+  signalerDonneesCache,
+} from "./cacheApi";
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api",
@@ -7,9 +15,36 @@ export const api = axios.create({
 });
 
 api.interceptors.response.use(
-  (reponse) => reponse,
-  (erreur) => {
-    if (erreur?.response?.status === 401 && typeof window !== "undefined") {
+  (reponse) => {
+    // Garde une copie locale des lectures pour le mode hors-ligne
+    if (estCacheable(reponse.config)) {
+      sauverReponse(cleRequete(reponse.config), reponse.data).catch(() => {});
+    }
+    return reponse;
+  },
+  async (erreur) => {
+    const config = erreur?.config;
+    const status = erreur?.response?.status;
+
+    // Réseau coupé ou serveur indisponible (502/503/504, ex. réveil du serveur) :
+    // on répond avec la dernière copie locale de cette lecture, si elle existe.
+    if (config && estCacheable(config) && (!erreur.response || [502, 503, 504].includes(status))) {
+      const copie = await lireReponse(cleRequete(config)).catch(() => null);
+      if (copie) {
+        signalerDonneesCache(copie.at);
+        return {
+          data: copie.donnees,
+          status: 200,
+          statusText: "OK (copie locale)",
+          headers: {},
+          config,
+          request: null,
+          fromCache: true,
+        };
+      }
+    }
+
+    if (status === 401 && typeof window !== "undefined") {
       const pagesPubliques = [
         "/",
         "/login",
@@ -21,6 +56,7 @@ api.interceptors.response.use(
 
       localStorage.removeItem("enseignant");
       localStorage.removeItem("token");
+      viderCacheApi();
 
       if (!estPagePublique) {
         window.location.href = "/login";
