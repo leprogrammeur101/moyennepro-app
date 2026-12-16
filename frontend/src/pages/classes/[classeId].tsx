@@ -142,6 +142,19 @@ export default function DetailClasse() {
           <span className="text-champagne text-sm shrink-0">Ouvrir →</span>
         </Link>
 
+        <Link
+          href={`/classes/${classeId}/statistiques`}
+          className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/15 p-4 mb-6 hover:border-champagne/40 transition-colors"
+        >
+          <div className="min-w-0">
+            <p className="font-medium">Statistiques de la classe</p>
+            <p className="text-sm text-ivoire/50">
+              Moyenne, taux de réussite, répartition et élèves sous la moyenne
+            </p>
+          </div>
+          <span className="text-champagne text-sm shrink-0">Voir →</span>
+        </Link>
+
         {/* Période active (choisie dans la barre de navigation) */}
         {periodeActive && (
           <div className="mb-4 rounded-2xl border border-champagne/25 bg-champagne/5 px-4 py-3">

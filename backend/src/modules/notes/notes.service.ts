@@ -3,6 +3,7 @@ import { Eleve } from "../../entities/Eleve";
 import { Note } from "../../entities/Note";
 import { Devoir, BAREME_MAX, COEFFICIENT_PAR_TYPE } from "../../entities/Devoir";
 import { obtenirClasse } from "../classes/classes.service";
+import { statistiquesClasse, statistiquesDevoir, StatsClasse, StatsDevoir } from "../../lib/statistiques";
 import {
   evaluerNotes,
   valeurRetenue,
@@ -231,5 +232,76 @@ export async function obtenirFeuille(
       groupeId: d.groupeMeilleure ?? null,
     })),
     lignes,
+  };
+}
+
+export interface StatistiquesDevoir extends StatsDevoir {
+  id: string;
+  nom: string;
+  type: string;
+  date: string;
+  baremeMax: number;
+}
+
+export interface StatistiquesClasse extends StatsClasse {
+  classeId: string;
+  periodeId: string;
+  /** Pourcentage d'élèves dont toutes les notes sont saisies. */
+  completude: number;
+  effectifClasse: number;
+  devoirs: StatistiquesDevoir[];
+}
+
+/** Statistiques de la classe pour une période (moyennes, répartition, devoirs). */
+export async function obtenirStatistiques(
+  enseignantId: string,
+  classeId: string,
+  periodeId: string
+): Promise<StatistiquesClasse> {
+  const { devoirs, calcules, completude } = await calculerClasse(
+    enseignantId,
+    classeId,
+    periodeId
+  );
+
+  const stats = statistiquesClasse(
+    calcules.map((r) => ({
+      eleveId: r.eleve.id,
+      nom: r.eleve.nom,
+      prenom: r.eleve.prenom,
+      moyenne: r.moyenne,
+    }))
+  );
+
+  const notesParDevoir = new Map<string, NoteCalcul[]>();
+  for (const r of calcules) {
+    for (const n of r.notes) {
+      const liste = notesParDevoir.get(n.devoir.id) ?? [];
+      liste.push({
+        devoirId: n.devoir.id,
+        type: n.devoir.type,
+        valeur: Number(n.valeur),
+        absent: n.absent,
+        ajustement: Number(n.ajustement ?? 0),
+        ecartee: n.ecartee,
+      });
+      notesParDevoir.set(n.devoir.id, liste);
+    }
+  }
+
+  return {
+    classeId,
+    periodeId,
+    completude,
+    effectifClasse: calcules.length,
+    ...stats,
+    devoirs: devoirs.map((d) => ({
+      id: d.id,
+      nom: d.nom,
+      type: d.type,
+      date: d.date,
+      baremeMax: BAREME_MAX[d.type],
+      ...statistiquesDevoir(notesParDevoir.get(d.id) ?? []),
+    })),
   };
 }

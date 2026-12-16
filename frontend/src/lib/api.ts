@@ -571,3 +571,50 @@ export async function dissoudreGroupeMeilleure(
 ): Promise<void> {
   await api.delete(`/classes/${classeId}/feuille/groupes/${groupeId}`);
 }
+
+// ---------- Statistiques de classe ----------
+
+export interface StatsEleve {
+  eleveId: string;
+  nom: string;
+  prenom: string;
+  moyenne: number;
+}
+
+export interface StatistiquesDevoir {
+  id: string;
+  nom: string;
+  type: TypeDevoir;
+  date: string;
+  baremeMax: number;
+  nbNotes: number;
+  nbAbsents: number;
+  moyenneSur20: number | null;
+  tauxReussite: number | null;
+}
+
+export interface StatistiquesClasse {
+  classeId: string;
+  periodeId: string;
+  completude: number;
+  effectifClasse: number;
+  effectifNote: number;
+  moyenneClasse: number | null;
+  mediane: number | null;
+  meilleure: StatsEleve | null;
+  plusFaible: StatsEleve | null;
+  tauxReussite: number | null;
+  repartition: { label: string; min: number; max: number; effectif: number }[];
+  sousLaMoyenne: StatsEleve[];
+  devoirs: StatistiquesDevoir[];
+}
+
+export async function obtenirStatistiques(
+  classeId: string,
+  periodeId: string
+): Promise<StatistiquesClasse> {
+  const { data } = await api.get(`/classes/${classeId}/statistiques`, {
+    params: { periodeId },
+  });
+  return data;
+}
