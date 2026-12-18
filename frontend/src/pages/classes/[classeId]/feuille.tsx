@@ -113,15 +113,15 @@ function ModaleAjustement({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-2xl border border-emeraude/30 bg-carte p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-landing italic text-lg mb-0.5">
+        <h2 className="font-landing font-bold text-lg mb-0.5">
           {absent ? "Options de la note" : "Bonus / malus"}
         </h2>
-        <p className="text-sm text-ivoire/60 mb-4">
+        <p className="text-sm text-encre/74 mb-4">
           {ligne.nom} {ligne.prenom} — {devoir.nom}
-          <span className="block text-xs text-ivoire/40">
+          <span className="block text-xs text-encre/66">
             {absent
               ? "Absent (0)"
               : `Note saisie : ${formater(cellule.valeur)}/${devoir.baremeMax}`}
@@ -131,7 +131,7 @@ function ModaleAjustement({
         {!absent && (
           <>
 
-        <label className="block text-xs text-ivoire/50 mb-1">
+        <label className="block text-xs text-encre/70 mb-1">
           Points à ajouter (+) ou retirer (−)
         </label>
         <div className="flex items-center gap-2 mb-2">
@@ -141,7 +141,7 @@ function ModaleAjustement({
             onChange={(e) => setTexte(e.target.value)}
             inputMode="decimal"
             placeholder="ex. +1 ou -0,5"
-            className="flex-1 min-w-0 rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/50"
+            className="flex-1 min-w-0 rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/50"
           />
         </div>
         <div className="flex flex-wrap gap-2 mb-3">
@@ -152,8 +152,8 @@ function ModaleAjustement({
               onClick={() => ajouter(d)}
               className={`rounded-lg border px-3 py-1.5 text-sm ${
                 d > 0
-                  ? "border-emerald-400/30 text-emerald-300 hover:bg-emerald-400/10"
-                  : "border-red-400/30 text-red-300 hover:bg-red-400/10"
+                  ? "border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/10"
+                  : "border-red-400/30 text-red-600 hover:bg-red-500/10"
               }`}
             >
               {signe(d)}
@@ -161,29 +161,29 @@ function ModaleAjustement({
           ))}
         </div>
 
-        <label className="block text-xs text-ivoire/50 mb-1">Motif (facultatif)</label>
+        <label className="block text-xs text-encre/70 mb-1">Motif (facultatif)</label>
         <input
           value={motif}
           onChange={(e) => setMotif(e.target.value)}
           maxLength={200}
           placeholder="ex. bonne réponse au tableau, bavardage…"
-          className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm mb-3 focus:outline-none focus:border-champagne/50"
+          className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm mb-3 focus:outline-none focus:border-emeraude/50"
         />
 
         <p className="text-sm mb-4 min-h-[1.25rem]">
           {ecartee ? (
-            <span className="text-ivoire/50">
+            <span className="text-encre/70">
               Cette note est écartée : elle ne compte pas dans la moyenne.
             </span>
           ) : invalide ? (
-            <span className="text-red-400">Entre un nombre entre −20 et +20.</span>
+            <span className="text-red-600">Entre un nombre entre −20 et +20.</span>
           ) : apercu !== null ? (
             <>
               Note retenue :{" "}
-              <span className="font-semibold text-champagne">
+              <span className="font-semibold text-emeraude">
                 {formater(apercu)}/{devoir.baremeMax}
               </span>
-              <span className="text-xs text-ivoire/40">
+              <span className="text-xs text-encre/66">
                 {" "}
                 (bornée entre 0 et {devoir.baremeMax})
               </span>
@@ -198,11 +198,11 @@ function ModaleAjustement({
             type="checkbox"
             checked={ecartee}
             onChange={(e) => setEcartee(e.target.checked)}
-            className="mt-0.5 accent-[#d4af37]"
+            className="mt-0.5 accent-emeraude"
           />
           <span>
             Écarter cette note du calcul de la moyenne
-            <span className="block text-xs text-ivoire/40">
+            <span className="block text-xs text-encre/66">
               Pour cet élève seulement. La note reste affichée, barrée.
             </span>
           </span>
@@ -214,7 +214,7 @@ function ModaleAjustement({
               type="button"
               disabled={enCours}
               onClick={() => onEnregistrer(0, "", ecartee)}
-              className="mr-auto text-sm text-red-400 hover:text-red-300 px-1"
+              className="mr-auto text-sm text-red-600 hover:text-red-700 px-1"
             >
               Retirer
             </button>
@@ -222,7 +222,7 @@ function ModaleAjustement({
           <button
             type="button"
             onClick={onFermer}
-            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+            className="rounded-xl border border-emeraude/30 px-4 py-2 text-sm hover:border-emeraude/40"
           >
             Annuler
           </button>
@@ -232,7 +232,7 @@ function ModaleAjustement({
             onClick={() =>
               onEnregistrer(absent ? undefined : invalide ? undefined : ajustement ?? 0, motif, ecartee)
             }
-            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+            className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm disabled:opacity-50"
           >
             Enregistrer
           </button>
@@ -269,18 +269,18 @@ function ModaleGroupe({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
+        className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border border-emeraude/30 bg-carte p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-landing italic text-lg mb-1">Garder la meilleure note</h2>
-        <p className="text-sm text-ivoire/60 mb-4 leading-relaxed">
+        <h2 className="font-landing font-bold text-lg mb-1">Garder la meilleure note</h2>
+        <p className="text-sm text-encre/74 mb-4 leading-relaxed">
           Choisis au moins deux devoirs <strong>du même type</strong>. Pour chaque élève, seule
           sa meilleure note du groupe comptera dans la moyenne (une seule fois). Les autres
           restent visibles, barrées. Tu peux dissoudre le groupe à tout moment.
         </p>
 
         {libres.length < 2 ? (
-          <p className="text-sm text-ivoire/50 mb-4">
+          <p className="text-sm text-encre/70 mb-4">
             Il faut au moins deux devoirs ou interrogations qui ne sont pas déjà dans un groupe.
           </p>
         ) : (
@@ -292,8 +292,8 @@ function ModaleGroupe({
                   <label
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
                       bloque
-                        ? "border-champagne/5 opacity-40"
-                        : "border-champagne/15 cursor-pointer hover:border-champagne/40"
+                        ? "border-emeraude/15 opacity-40"
+                        : "border-emeraude/25 cursor-pointer hover:border-emeraude/40"
                     }`}
                   >
                     <input
@@ -301,10 +301,10 @@ function ModaleGroupe({
                       disabled={bloque}
                       checked={choix.includes(d.id)}
                       onChange={() => basculer(d.id)}
-                      className="accent-[#d4af37]"
+                      className="accent-emeraude"
                     />
                     <span className="min-w-0 flex-1 truncate">{d.nom}</span>
-                    <span className="text-xs text-ivoire/40 shrink-0">
+                    <span className="text-xs text-encre/66 shrink-0">
                       /{d.baremeMax} · {d.date}
                     </span>
                   </label>
@@ -318,7 +318,7 @@ function ModaleGroupe({
           <button
             type="button"
             onClick={onFermer}
-            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+            className="rounded-xl border border-emeraude/30 px-4 py-2 text-sm hover:border-emeraude/40"
           >
             Annuler
           </button>
@@ -326,7 +326,7 @@ function ModaleGroupe({
             type="button"
             disabled={choix.length < 2 || enCours}
             onClick={() => onCreer(choix)}
-            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+            className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm disabled:opacity-50"
           >
             Créer le groupe
           </button>
@@ -646,22 +646,22 @@ export default function FeuilleDeNotes() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-6xl mx-auto w-full">
         <BoutonRetour href={hrefRetour} label="Retour à la classe" />
 
         <div className="flex flex-wrap items-end justify-between gap-2 mb-1">
-          <h1 className="font-landing italic text-xl sm:text-2xl">Feuille de notes</h1>
+          <h1 className="font-landing font-bold text-xl sm:text-2xl">Feuille de notes</h1>
           <span
             className={`text-xs ${
               statut === "erreur"
-                ? "text-red-400"
+                ? "text-red-600"
                 : !enLigne || nbEnAttente > 0
-                  ? "text-amber-400"
+                  ? "text-amber-700"
                   : statut === "enregistrement"
-                    ? "text-champagne"
-                    : "text-ivoire/40"
+                    ? "text-emeraude"
+                    : "text-encre/66"
             }`}
           >
             {!enLigne
@@ -676,18 +676,18 @@ export default function FeuilleDeNotes() {
           </span>
         </div>
         {periode && (
-          <p className="text-sm text-champagne/80 mb-1">
+          <p className="text-sm text-emeraude mb-1">
             {periode.nom} · {periode.annee_scolaire}
           </p>
         )}
-        <p className="text-xs text-ivoire/50 mb-4 leading-relaxed">
+        <p className="text-xs text-encre/70 mb-4 leading-relaxed">
           Tape une note puis Entrée (ou ↓ / ↑ pour changer d&apos;élève). « A » = absent,
           case vide = pas de note. Le petit « ± » sur une note permet d&apos;ajouter un bonus
           ou un malus, ou d&apos;écarter cette note du calcul pour un élève.
         </p>
 
         {!enLigne && (
-          <p className="text-xs text-amber-400/90 border border-amber-400/30 rounded-xl px-3 py-2 mb-4 leading-relaxed">
+          <p className="text-xs text-amber-700/90 border border-amber-600/30 rounded-xl px-3 py-2 mb-4 leading-relaxed">
             Pas de réseau : tes notes sont gardées sur cet appareil et envoyées automatiquement
             dès le retour de la connexion. Les moyennes et rangs se mettront à jour à ce
             moment-là. Garde cette page ouverte ou reviens-y plus tard.
@@ -697,18 +697,18 @@ export default function FeuilleDeNotes() {
         {chargement ? (
           <SkeletonTableau rows={8} />
         ) : erreur || !feuille ? (
-          <p className="text-sm text-red-400">{erreur || "Feuille indisponible."}</p>
+          <p className="text-sm text-red-600">{erreur || "Feuille indisponible."}</p>
         ) : feuille.lignes.length === 0 ? (
-          <p className="text-sm text-ivoire/50">
+          <p className="text-sm text-encre/70">
             Cette classe n&apos;a pas encore d&apos;élèves.{" "}
-            <Link href={`/classes/${classeId}/eleves`} className="underline text-champagne">
+            <Link href={`/classes/${classeId}/eleves`} className="underline text-emeraude">
               Ajouter des élèves
             </Link>
           </p>
         ) : feuille.devoirs.length === 0 ? (
-          <p className="text-sm text-ivoire/50">
+          <p className="text-sm text-encre/70">
             Aucun devoir ni interrogation pour cette période.{" "}
-            <Link href={hrefRetour} className="underline text-champagne">
+            <Link href={hrefRetour} className="underline text-emeraude">
               En créer depuis la page de la classe
             </Link>
           </p>
@@ -725,35 +725,35 @@ export default function FeuilleDeNotes() {
                     }
                     setGroupeOuvert(true);
                   }}
-                  className="text-sm text-champagne border border-champagne/30 rounded-xl px-3 py-1.5 hover:border-champagne/60 transition-colors"
+                  className="text-sm text-emeraude border border-emeraude/30 rounded-xl px-3 py-1.5 hover:border-emeraude/60 transition-colors"
                 >
                   ★ Garder la meilleure note…
                 </button>
               </div>
             )}
-            <div className="overflow-auto rounded-2xl border border-champagne/10 max-h-[70vh]">
+            <div className="overflow-auto rounded-2xl border border-emeraude/20 max-h-[70vh]">
               <table className="border-separate border-spacing-0 text-sm min-w-full">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 top-0 z-30 bg-obsidienne-light text-left font-medium px-3 py-2 min-w-[8.5rem] sm:min-w-[13rem] border-b border-r border-champagne/15 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.6)]">
+                    <th className="sticky left-0 top-0 z-30 bg-carte text-left font-medium px-3 py-2 min-w-[8.5rem] sm:min-w-[13rem] border-b border-r border-emeraude/25 shadow-[2px_0_4px_-2px_rgba(27,43,75,0.18)]">
                       Nom et Prénoms
                     </th>
                     {feuille.devoirs.map((d) => (
                       <th
                         key={d.id}
-                        className="sticky top-0 z-20 bg-obsidienne-light px-2 py-2 min-w-[5.5rem] text-center font-medium border-b border-champagne/15 align-top"
+                        className="sticky top-0 z-20 bg-carte px-2 py-2 min-w-[5.5rem] text-center font-medium border-b border-emeraude/25 align-top"
                       >
                         <Link
                           href={`/devoirs/${d.id}?classeId=${classeId}`}
-                          className="block max-w-[7rem] mx-auto truncate hover:text-champagne"
+                          className="block max-w-[7rem] mx-auto truncate hover:text-emeraude"
                           title={`${d.nom} — ouvrir la grille de ce devoir`}
                         >
                           {d.nom}
                         </Link>
-                        <span className="block text-[11px] font-normal text-ivoire/50">
+                        <span className="block text-[11px] font-normal text-encre/70">
                           /{d.baremeMax} · coeff. {formater(d.coefficient)}
                         </span>
-                        <span className="block text-[11px] font-normal text-ivoire/35">
+                        <span className="block text-[11px] font-normal text-encre/66">
                           {d.date}
                         </span>
                         {d.groupeId && (
@@ -763,17 +763,17 @@ export default function FeuilleDeNotes() {
                               dissoudreGroupe(d.groupeId!, lettres.get(d.groupeId!) ?? "")
                             }
                             title={`Groupe ${lettres.get(d.groupeId)} : seule la meilleure note de chaque élève compte. Cliquer pour dissoudre.`}
-                            className="mt-1 text-[10px] font-semibold text-champagne border border-champagne/40 rounded-full px-1.5 py-0.5 hover:bg-champagne/10"
+                            className="mt-1 text-[10px] font-semibold text-emeraude border border-emeraude/40 rounded-full px-1.5 py-0.5 hover:bg-emeraude/10"
                           >
                             ★ Meilleure · {lettres.get(d.groupeId)} ✕
                           </button>
                         )}
                       </th>
                     ))}
-                    <th className="sticky top-0 z-20 bg-obsidienne-light px-3 py-2 min-w-[5rem] text-center font-medium text-champagne border-b border-l border-champagne/15">
+                    <th className="sticky top-0 z-20 bg-carte px-3 py-2 min-w-[5rem] text-center font-medium text-emeraude border-b border-l border-emeraude/25">
                       Moyenne
                     </th>
-                    <th className="sticky top-0 z-20 bg-obsidienne-light px-3 py-2 min-w-[3.5rem] text-center font-medium border-b border-champagne/15">
+                    <th className="sticky top-0 z-20 bg-carte px-3 py-2 min-w-[3.5rem] text-center font-medium border-b border-emeraude/25">
                       Rang
                     </th>
                   </tr>
@@ -781,10 +781,10 @@ export default function FeuilleDeNotes() {
                 <tbody>
                   {feuille.lignes.map((ligne, r) => (
                     <tr key={ligne.eleveId} className="group">
-                      <td className="sticky left-0 z-10 bg-obsidienne group-hover:bg-obsidienne-light px-3 py-1.5 border-b border-r border-champagne/10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.6)] max-w-[8.5rem] sm:max-w-[13rem] truncate">
+                      <td className="sticky left-0 z-10 bg-craie group-hover:bg-carte px-3 py-1.5 border-b border-r border-emeraude/20 shadow-[2px_0_4px_-2px_rgba(27,43,75,0.18)] max-w-[8.5rem] sm:max-w-[13rem] truncate">
                         <Link
                           href={`/classes/${classeId}/eleves/${ligne.eleveId}`}
-                          className="hover:text-champagne"
+                          className="hover:text-emeraude"
                           title={`${ligne.nom} ${ligne.prenom}`}
                         >
                           <span className="font-medium">{ligne.nom}</span> {ligne.prenom}
@@ -802,7 +802,7 @@ export default function FeuilleDeNotes() {
                         return (
                           <td
                             key={d.id}
-                            className="px-1.5 py-1 border-b border-champagne/10 group-hover:bg-obsidienne-light text-center"
+                            className="px-1.5 py-1 border-b border-emeraude/20 group-hover:bg-carte text-center"
                           >
                             <div className="relative inline-block">
                               <input
@@ -838,18 +838,18 @@ export default function FeuilleDeNotes() {
                                     e.currentTarget.blur();
                                   }
                                 }}
-                                className={`w-16 rounded-lg bg-obsidienne border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-champagne/60 ${
+                                className={`w-16 rounded-lg bg-craie border px-2 py-1.5 text-center text-sm focus:outline-none focus:border-emeraude/60 ${
                                   barree ? "line-through opacity-50" : ""
-                                } ${enAttenteCellule ? "!border-amber-400/70 border-dashed" : ""} ${etat === "ecartee" ? "border-dashed" : ""} ${
-                                  etat === "retenue" ? "ring-1 ring-champagne/60" : ""
+                                } ${enAttenteCellule ? "!border-amber-600/70 border-dashed" : ""} ${etat === "ecartee" ? "border-dashed" : ""} ${
+                                  etat === "retenue" ? "ring-1 ring-emeraude/60" : ""
                                 } ${
                                   valeur.toUpperCase() === "A"
-                                    ? "border-amber-400/40 text-amber-400/90"
+                                    ? "border-amber-600/40 text-amber-700/90"
                                     : ajustement > 0
-                                      ? "border-emerald-400/50"
+                                      ? "border-emerald-600/50"
                                       : ajustement < 0
                                         ? "border-red-400/50"
-                                        : "border-champagne/15"
+                                        : "border-emeraude/25"
                                 }`}
                               />
                               {aUneNote && (
@@ -879,12 +879,12 @@ export default function FeuilleDeNotes() {
                                   }
                                   className={`absolute -top-2 -right-2 min-w-[1.25rem] h-5 px-1 rounded-full border text-[10px] font-semibold leading-none flex items-center justify-center ${
                                     etat === "ecartee"
-                                      ? "bg-obsidienne text-ivoire/60 border-ivoire/30"
+                                      ? "bg-craie text-encre/74 border-encre/30"
                                       : ajustement > 0
-                                      ? "bg-emerald-500 text-obsidienne border-emerald-300"
+                                      ? "bg-emerald-600 text-white border-emerald-500"
                                       : ajustement < 0
-                                        ? "bg-red-500 text-white border-red-300"
-                                        : "bg-obsidienne text-champagne/70 border-champagne/30 hover:text-champagne"
+                                        ? "bg-red-500 text-white border-red-400"
+                                        : "bg-craie text-emeraude border-emeraude/30 hover:text-emeraude"
                                   }`}
                                 >
                                   {etat === "ecartee" ? "⊘" : ajustement !== 0 ? signe(ajustement) : "±"}
@@ -894,10 +894,10 @@ export default function FeuilleDeNotes() {
                           </td>
                         );
                       })}
-                      <td className="px-3 py-1.5 border-b border-l border-champagne/10 text-center font-semibold text-champagne group-hover:bg-obsidienne-light">
+                      <td className="px-3 py-1.5 border-b border-l border-emeraude/20 text-center font-semibold text-emeraude group-hover:bg-carte">
                         {formater(ligne.moyenne)}
                       </td>
-                      <td className="px-3 py-1.5 border-b border-champagne/10 text-center text-ivoire/70 group-hover:bg-obsidienne-light">
+                      <td className="px-3 py-1.5 border-b border-emeraude/20 text-center text-encre/82 group-hover:bg-carte">
                         <span title={ligne.exaequo ? "Ex æquo : même moyenne qu'au moins un autre élève" : undefined}>
                           {formaterRang(ligne.rang, ligne.exaequo)}
                         </span>
@@ -907,7 +907,7 @@ export default function FeuilleDeNotes() {
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-ivoire/50 mt-3 leading-relaxed">
+            <p className="text-xs text-encre/70 mt-3 leading-relaxed">
               Complétude de la saisie : {feuille.completude}%
               {feuille.completude < 100 &&
                 " — le rang s'affichera une fois toutes les notes saisies."}

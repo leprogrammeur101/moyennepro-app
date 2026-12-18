@@ -74,23 +74,23 @@ export default function BandeauInstallation() {
     <div
       role="dialog"
       aria-label="Installer l'application"
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:max-w-sm z-40 rounded-xl border border-champagne/30 bg-obsidienne-light/95 backdrop-blur px-4 py-3 shadow-lg"
+      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:max-w-sm z-40 rounded-xl border border-emeraude/30 bg-carte/95 backdrop-blur px-4 py-3 shadow-lg"
     >
       <p className="text-sm font-medium mb-0.5">Installer MoyennePro</p>
-      <p className="text-xs text-ivoire/60 leading-relaxed mb-3">
+      <p className="text-xs text-encre/74 leading-relaxed mb-3">
         {evenement
           ? "Ouvre l'application depuis ton écran d'accueil et saisis tes notes même sans réseau."
           : "Sur iPhone : touche le bouton Partager de Safari, puis « Sur l'écran d'accueil »."}
       </p>
       <div className="flex gap-2 justify-end">
-        <button type="button" onClick={fermer} className="text-xs text-ivoire/60 px-2 py-1.5">
+        <button type="button" onClick={fermer} className="text-xs text-encre/74 px-2 py-1.5">
           Plus tard
         </button>
         {evenement && (
           <button
             type="button"
             onClick={installer}
-            className="rounded-lg bg-champagne text-obsidienne text-xs font-medium px-3 py-1.5"
+            className="rounded-lg bg-emeraude text-craie text-xs font-medium px-3 py-1.5"
           >
             Installer
           </button>

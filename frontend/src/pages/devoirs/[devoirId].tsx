@@ -486,17 +486,17 @@ export default function SaisieNotes() {
   function iconeStatut(eleveId: string) {
     const s = statuts[eleveId] || "idle";
     if (s === "saving")
-      return <span className="text-ivoire/40 text-xs">💾</span>;
-    if (s === "saved") return <span className="text-champagne text-xs">✓</span>;
+      return <span className="text-encre/66 text-xs">💾</span>;
+    if (s === "saved") return <span className="text-emeraude text-xs">✓</span>;
     if (s === "pending")
-      return <span className="text-amber-400 text-xs">⏳</span>;
-    if (s === "error") return <span className="text-red-400 text-xs">⚠</span>;
+      return <span className="text-amber-700 text-xs">⏳</span>;
+    if (s === "error") return <span className="text-red-600 text-xs">⚠</span>;
     return null;
   }
 
   if (chargement) {
     return (
-      <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+      <div className="min-h-screen bg-craie text-encre font-landing-sans">
         <Navbar />
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <Skeleton className="h-4 w-32 mb-6" />
@@ -517,17 +517,17 @@ export default function SaisieNotes() {
 
   if (erreurChargement) {
     return (
-      <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+      <div className="min-h-screen bg-craie text-encre font-landing-sans">
         <Navbar />
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour
             href={classeId ? `/classes/${classeId}` : "/dashboard"}
             label="Retour"
           />
-          <p className="text-red-400 text-sm mb-4">{erreurChargement}</p>
+          <p className="text-red-600 text-sm mb-4">{erreurChargement}</p>
           <button
             onClick={() => router.reload()}
-            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+            className="rounded-xl border border-emeraude/30 px-4 py-2 text-sm hover:border-emeraude/40"
           >
             Réessayer
           </button>
@@ -537,7 +537,7 @@ export default function SaisieNotes() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
         <BoutonRetour
@@ -545,28 +545,28 @@ export default function SaisieNotes() {
           label="Retour à la classe"
         />
 
-        <h1 className="font-landing italic text-2xl mb-1">{nomDevoir}</h1>
-        <p className="text-sm text-ivoire/50 mb-6">Noté sur {baremeMax}</p>
+        <h1 className="font-landing font-bold text-2xl mb-1">{nomDevoir}</h1>
+        <p className="text-sm text-encre/70 mb-6">Noté sur {baremeMax}</p>
 
         {totalEleves > 0 && (
           <div className="mb-6">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-ivoire/80">
+              <p className="text-sm font-medium text-encre/88">
                 {notesSaisies} / {totalEleves} notes saisies
               </p>
               {estComplet && (
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-champagne/15 text-champagne border border-champagne/40">
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emeraude/15 text-emeraude border border-emeraude/40">
                   ✓ Complet
                 </span>
               )}
             </div>
-            <div className="w-full h-2 bg-obsidienne/80 rounded-full overflow-hidden border border-champagne/20">
+            <div className="w-full h-2 bg-craie/80 rounded-full overflow-hidden border border-emeraude/30">
               <div
-                className="h-full bg-champagne transition-all duration-300 ease-out"
+                className="h-full bg-emeraude transition-all duration-300 ease-out"
                 style={{ width: `${progression}%` }}
               />
             </div>
-            <p className="text-xs text-ivoire/40 mt-2">
+            <p className="text-xs text-encre/66 mt-2">
               Sauvegarde automatique activée
             </p>
           </div>
@@ -574,35 +574,35 @@ export default function SaisieNotes() {
 
         {/* Statistiques de la note */}
         {stats.notesComptees > 0 && (
-          <div className="mb-6 rounded-2xl border border-champagne/15 bg-obsidienne-light/60 p-4">
-            <p className="text-xs uppercase tracking-wider text-champagne/70 mb-3 font-medium">
+          <div className="mb-6 rounded-2xl border border-emeraude/25 bg-carte/60 p-4">
+            <p className="text-xs uppercase tracking-wider text-emeraude mb-3 font-medium">
               Statistiques de la note
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl bg-obsidienne/50 border border-champagne/10 px-3 py-2.5">
-                <p className="text-[11px] text-ivoire/50 mb-0.5">Moyenne</p>
-                <p className="text-lg font-semibold text-champagne tabular-nums">
+              <div className="rounded-xl bg-craie/50 border border-emeraude/20 px-3 py-2.5">
+                <p className="text-[11px] text-encre/70 mb-0.5">Moyenne</p>
+                <p className="text-lg font-semibold text-emeraude tabular-nums">
                   {stats.moyenne !== null ? stats.moyenne.toFixed(2) : "—"}
-                  <span className="text-xs text-ivoire/40 font-normal ml-1">
+                  <span className="text-xs text-encre/66 font-normal ml-1">
                     /{baremeMax}
                   </span>
                 </p>
               </div>
-              <div className="rounded-xl bg-obsidienne/50 border border-champagne/10 px-3 py-2.5">
-                <p className="text-[11px] text-ivoire/50 mb-0.5">Min / Max</p>
-                <p className="text-lg font-semibold text-ivoire tabular-nums">
+              <div className="rounded-xl bg-craie/50 border border-emeraude/20 px-3 py-2.5">
+                <p className="text-[11px] text-encre/70 mb-0.5">Min / Max</p>
+                <p className="text-lg font-semibold text-encre tabular-nums">
                   {stats.min !== null ? stats.min : "—"}
-                  <span className="text-ivoire/40 mx-1">/</span>
+                  <span className="text-encre/66 mx-1">/</span>
                   {stats.max !== null ? stats.max : "—"}
                 </p>
               </div>
-              <div className="rounded-xl bg-obsidienne/50 border border-champagne/10 px-3 py-2.5">
-                <p className="text-[11px] text-ivoire/50 mb-0.5">Réussite</p>
-                <p className="text-lg font-semibold text-ivoire tabular-nums">
+              <div className="rounded-xl bg-craie/50 border border-emeraude/20 px-3 py-2.5">
+                <p className="text-[11px] text-encre/70 mb-0.5">Réussite</p>
+                <p className="text-lg font-semibold text-encre tabular-nums">
                   {stats.notesSaisiesCount > 0 ? (
                     <>
                       {stats.nbReussite}
-                      <span className="text-ivoire/40 font-normal mx-0.5">
+                      <span className="text-encre/66 font-normal mx-0.5">
                         /
                       </span>
                       {stats.notesSaisiesCount}
@@ -611,23 +611,23 @@ export default function SaisieNotes() {
                     "—"
                   )}
                 </p>
-                <p className="text-[10px] text-ivoire/35 mt-0.5">
+                <p className="text-[10px] text-encre/66 mt-0.5">
                   {stats.reussite !== null ? `${stats.reussite}%` : ""} ≥{" "}
                   {baremeMax / 2}
                 </p>
               </div>
-              <div className="rounded-xl bg-obsidienne/50 border border-champagne/10 px-3 py-2.5">
-                <p className="text-[11px] text-ivoire/50 mb-0.5">Absents</p>
-                <p className="text-lg font-semibold text-ivoire tabular-nums">
+              <div className="rounded-xl bg-craie/50 border border-emeraude/20 px-3 py-2.5">
+                <p className="text-[11px] text-encre/70 mb-0.5">Absents</p>
+                <p className="text-lg font-semibold text-encre tabular-nums">
                   {stats.absents}
-                  <span className="text-xs text-ivoire/40 font-normal ml-1">
+                  <span className="text-xs text-encre/66 font-normal ml-1">
                     / {totalEleves}
                   </span>
                 </p>
               </div>
             </div>
             {stats.absents > 0 && (
-              <p className="text-[11px] text-ivoire/40 mt-3">
+              <p className="text-[11px] text-encre/66 mt-3">
                 Les absents comptent pour 0 dans la moyenne de la note.
               </p>
             )}
@@ -635,19 +635,19 @@ export default function SaisieNotes() {
         )}
 
         <div className="overflow-x-auto -mx-4 px-4 mb-4">
-          <table className="w-full min-w-[320px] text-sm border border-champagne/10 bg-obsidienne-light rounded-2xl overflow-hidden">
+          <table className="w-full min-w-[320px] text-sm border border-emeraude/20 bg-carte rounded-2xl overflow-hidden">
             <thead>
               <tr>
-                <th className="border-b border-champagne/10 px-3 py-2.5 text-left text-ivoire/60 font-medium">
+                <th className="border-b border-emeraude/20 px-3 py-2.5 text-left text-encre/74 font-medium">
                   Élève
                 </th>
-                <th className="border-b border-champagne/10 px-3 py-2.5 text-left text-ivoire/60 font-medium">
+                <th className="border-b border-emeraude/20 px-3 py-2.5 text-left text-encre/74 font-medium">
                   Note
                 </th>
-                <th className="border-b border-champagne/10 px-3 py-2.5 text-left text-ivoire/60 font-medium">
+                <th className="border-b border-emeraude/20 px-3 py-2.5 text-left text-encre/74 font-medium">
                   Absent
                 </th>
-                <th className="border-b border-champagne/10 px-2 py-2.5 w-8"></th>
+                <th className="border-b border-emeraude/20 px-2 py-2.5 w-8"></th>
               </tr>
             </thead>
             <tbody>
@@ -661,8 +661,8 @@ export default function SaisieNotes() {
                   <tr
                     key={ligne.eleveId}
                     className={`
-                    border-b border-champagne/5 transition-colors
-                    ${estRemplie ? "bg-champagne/[0.06]" : "bg-transparent"}
+                    border-b border-emeraude/15 transition-colors
+                    ${estRemplie ? "bg-emeraude/[0.06]" : "bg-transparent"}
                   `}
                   >
                     <td className="px-3 py-2.5">
@@ -670,7 +670,7 @@ export default function SaisieNotes() {
                         {ligne.nom} {ligne.prenom}
                       </span>
                       {ligne.matricule && (
-                        <span className="text-xs text-ivoire/45">
+                        <span className="text-xs text-encre/66">
                           {ligne.matricule}
                         </span>
                       )}
@@ -718,9 +718,9 @@ export default function SaisieNotes() {
                         }}
                         onFocus={(e) => e.target.select()}
                         onKeyDown={(e) => handleKeyDown(e, index)}
-                        className="w-20 min-w-[4.5rem] rounded-lg bg-obsidienne border border-champagne/15 px-2 py-2
-                                 focus:outline-none focus:border-champagne/50 focus:ring-1 focus:ring-champagne/30
-                                 disabled:opacity-40 disabled:cursor-not-allowed text-ivoire text-base"
+                        className="w-20 min-w-[4.5rem] rounded-lg bg-craie border border-emeraude/25 px-2 py-2
+                                 focus:outline-none focus:border-emeraude/50 focus:ring-1 focus:ring-emeraude/30
+                                 disabled:opacity-40 disabled:cursor-not-allowed text-encre text-base"
                         placeholder="—"
                       />
                     </td>
@@ -730,7 +730,7 @@ export default function SaisieNotes() {
                         checked={ligne.absent}
                         onChange={() => basculerAbsent(ligne.eleveId)}
                         tabIndex={-1}
-                        className="accent-champagne w-4 h-4 cursor-pointer"
+                        className="accent-emeraude w-4 h-4 cursor-pointer"
                       />
                     </td>
                     <td className="px-2 py-2.5 text-center">
@@ -747,7 +747,7 @@ export default function SaisieNotes() {
           <button
             onClick={enregistrerTout}
             disabled={enregistrement}
-            className="rounded-xl bg-champagne text-obsidienne font-medium px-5 py-2.5 text-sm
+            className="rounded-xl bg-emeraude text-craie font-medium px-5 py-2.5 text-sm
                        transition-all hover:scale-[1.02] active:scale-[0.98]
                        disabled:opacity-60 disabled:cursor-not-allowed"
           >
@@ -757,15 +757,15 @@ export default function SaisieNotes() {
           {estComplet ? (
             <Link
               href={`/notes/${classeId}`}
-              className="rounded-xl border border-champagne/40 bg-champagne/10 text-champagne font-medium px-5 py-2.5 text-sm
-                         transition-all hover:bg-champagne/20 hover:scale-[1.02]"
+              className="rounded-xl border border-emeraude/40 bg-emeraude/10 text-emeraude font-medium px-5 py-2.5 text-sm
+                         transition-all hover:bg-emeraude/20 hover:scale-[1.02]"
             >
               Voir les moyennes et rangs →
             </Link>
           ) : (
             <Link
               href={`/notes/${classeId}`}
-              className="text-sm text-ivoire/50 hover:text-champagne transition-colors self-center"
+              className="text-sm text-encre/70 hover:text-emeraude transition-colors self-center"
             >
               Voir les moyennes (en l'état) →
             </Link>

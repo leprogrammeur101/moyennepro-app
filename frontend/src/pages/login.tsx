@@ -7,6 +7,7 @@ import {
   enregistrerSession,
 } from "../lib/api";
 import BoutonConnexionGoogle from "../components/BoutonConnexionGoogle";
+import Logo from "../components/Logo";
 
 export default function Connexion() {
   const router = useRouter();
@@ -42,19 +43,21 @@ export default function Connexion() {
   }
 
   return (
-    <main className="min-h-screen bg-obsidienne text-ivoire font-landing-sans flex items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-obsidienne-light border border-champagne/10 rounded-[2rem] p-8">
-        <p className="font-landing italic text-xl text-center mb-1">MoyennePro</p>
-        <h1 className="text-center text-ivoire/60 text-sm mb-6">Connexion</h1>
+    <main className="min-h-screen bg-craie text-encre font-landing-sans flex items-center justify-center p-6">
+      <div className="w-full max-w-sm bg-carte border border-emeraude/20 rounded-[2rem] p-8">
+        <div className="flex justify-center mb-3">
+          <Logo taille={64} empile />
+        </div>
+        <h1 className="text-center text-encre/74 text-sm mb-6">Connexion</h1>
 
         <div className="flex justify-center mb-4">
           <BoutonConnexionGoogle onCredential={gererCredentialGoogle} />
         </div>
 
         <div className="flex items-center gap-3 my-4">
-          <div className="h-px flex-1 bg-champagne/10" />
-          <span className="text-xs text-ivoire/30">ou</span>
-          <div className="h-px flex-1 bg-champagne/10" />
+          <div className="h-px flex-1 bg-emeraude/10" />
+          <span className="text-xs text-encre/66">ou</span>
+          <div className="h-px flex-1 bg-emeraude/10" />
         </div>
 
         <form onSubmit={soumettreFormulaire} className="space-y-3">
@@ -64,7 +67,7 @@ export default function Connexion() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+            className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
           />
           <input
             type="password"
@@ -72,28 +75,28 @@ export default function Connexion() {
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
             required
-            className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+            className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
           />
           <div className="text-right">
             <Link
               href="/mot-de-passe-oublie"
-              className="text-xs text-champagne/80 hover:text-champagne hover:underline"
+              className="text-xs text-emeraude hover:text-emeraude hover:underline"
             >
               Mot de passe oublié ?
             </Link>
           </div>
-          {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+          {erreur && <p className="text-sm text-red-600">{erreur}</p>}
           <button
             type="submit"
             disabled={chargement}
-            className="w-full rounded-[1.25rem] bg-champagne text-obsidienne font-medium py-2.5 text-sm transition-all hover:scale-[1.01] disabled:opacity-60"
+            className="w-full rounded-[1.25rem] bg-emeraude text-craie font-medium py-2.5 text-sm transition-all hover:scale-[1.01] disabled:opacity-60"
           >
             {chargement ? "Connexion…" : "Se connecter"}
           </button>
         </form>
-        <p className="text-center text-xs text-ivoire/40 mt-5">
+        <p className="text-center text-xs text-encre/66 mt-5">
           Pas encore de compte ?{" "}
-          <Link href="/inscription" className="text-champagne hover:underline">
+          <Link href="/inscription" className="text-emeraude hover:underline">
             Créer un compte
           </Link>
         </p>

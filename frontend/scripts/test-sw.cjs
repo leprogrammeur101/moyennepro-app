@@ -78,7 +78,7 @@ async function appeler(req) {
   const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222";
   const pageA = new Requete(`https://app.test/classes/${A}/feuille?x=1`, { mode: "navigate", accept: "text/html" });
   assert.strictEqual((await appeler(pageA)).corps, "html:" + pageA.url);
-  assert.ok(stockage["moyennepro-pages-v2"].has("https://app.test/classes/:id/feuille"));
+  assert.ok(stockage["moyennepro-pages-v3"].has("https://app.test/classes/:id/feuille"));
   reseau = () => { throw new Error("hors ligne"); };
   const pageB = new Requete(`https://app.test/classes/${B}/feuille`, { mode: "navigate", accept: "text/html" });
   assert.strictEqual((await appeler(pageB)).corps, "html:" + pageA.url);
@@ -99,26 +99,26 @@ async function appeler(req) {
   reseau = () => new Reponse("", { status: 0, type: "opaqueredirect" });
   const racine = new Requete("https://app.test/", { mode: "navigate", accept: "text/html" });
   assert.strictEqual((await appeler(racine)).type, "opaqueredirect");
-  assert.ok(!stockage["moyennepro-pages-v2"].has("https://app.test/"));
+  assert.ok(!stockage["moyennepro-pages-v3"].has("https://app.test/"));
   console.log("ok  redirection non mise en cache");
 
   // 7. Pas de copie d'une page redirigée (redirected=true)
   reseau = () => new Reponse("page-finale", { redirected: true });
   await appeler(new Requete("https://app.test/ancien", { mode: "navigate", accept: "text/html" }));
-  assert.ok(!stockage["moyennepro-pages-v2"].has("https://app.test/ancien"));
+  assert.ok(!stockage["moyennepro-pages-v3"].has("https://app.test/ancien"));
   console.log("ok  réponse redirigée non mise en cache");
 
   // 8. fetch() de préchargement (mode cors + Accept html) traité comme une page
   reseau = (r) => new Reponse("html:" + r.url);
   const prefetch = new Requete(`https://app.test/devoirs/${A}`, { mode: "cors", accept: "text/html" });
   await appeler(prefetch);
-  assert.ok(stockage["moyennepro-pages-v2"].has("https://app.test/devoirs/:id"));
+  assert.ok(stockage["moyennepro-pages-v3"].has("https://app.test/devoirs/:id"));
   console.log("ok  préchargement par fetch() stocké comme page");
 
   // 9. Activation : supprime les anciens caches moyennepro-*, garde les autres
   stockage["moyennepro-v1"] = new Map(); stockage["autre-app"] = new Map();
   let fin; ecouteurs.activate({ waitUntil: (p) => (fin = p) }); await fin;
-  assert.ok(!stockage["moyennepro-v1"] && stockage["autre-app"] && stockage["moyennepro-pages-v2"]);
+  assert.ok(!stockage["moyennepro-v1"] && stockage["autre-app"] && stockage["moyennepro-pages-v3"]);
   console.log("ok  anciens caches supprimés à l'activation");
   console.log("\nTous les scénarios du service worker passent.");
 })().catch((e) => { console.error("ECHEC", e); process.exit(1); });

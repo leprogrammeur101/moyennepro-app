@@ -77,7 +77,7 @@ export default function ModaleCopieDevoirs({
   }
 
   const champ =
-    "w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/50";
+    "w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/50";
 
   return (
     <div
@@ -87,41 +87,41 @@ export default function ModaleCopieDevoirs({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-2xl border border-champagne/20 bg-obsidienne-light p-5 shadow-2xl"
+        className="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-2xl border border-emeraude/30 bg-carte p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-landing italic text-lg mb-1">Copier des devoirs</h2>
-        <p className="text-sm text-ivoire/60 mb-4 leading-relaxed">
+        <h2 className="font-landing font-bold text-lg mb-1">Copier des devoirs</h2>
+        <p className="text-sm text-encre/74 mb-4 leading-relaxed">
           Reprend les noms et types d&apos;un autre trimestre dans{" "}
           <strong>{periodeCible.nom}</strong>. Les notes ne sont pas copiées.
         </p>
 
         {sources.length === 0 ? (
-          <p className="text-sm text-ivoire/50 mb-4">Aucun autre trimestre disponible.</p>
+          <p className="text-sm text-encre/70 mb-4">Aucun autre trimestre disponible.</p>
         ) : (
           <>
-            <label className="block text-xs text-ivoire/50 mb-1">Copier depuis</label>
+            <label className="block text-xs text-encre/70 mb-1">Copier depuis</label>
             <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} className={`${champ} mb-4`}>
               {sources.map((p) => (
-                <option key={p.id} value={p.id} className="bg-obsidienne">
+                <option key={p.id} value={p.id} className="bg-craie">
                   {p.nom} · {p.annee_scolaire}
                 </option>
               ))}
             </select>
 
             {chargement ? (
-              <p className="text-sm text-ivoire/50 mb-4">Chargement…</p>
+              <p className="text-sm text-encre/70 mb-4">Chargement…</p>
             ) : devoirs.length === 0 ? (
-              <p className="text-sm text-ivoire/50 mb-4">Aucun devoir dans ce trimestre.</p>
+              <p className="text-sm text-encre/70 mb-4">Aucun devoir dans ce trimestre.</p>
             ) : (
               <>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs text-ivoire/50">
+                  <span className="text-xs text-encre/70">
                     {choix.length} / {devoirs.length} sélectionné{choix.length > 1 ? "s" : ""}
                   </span>
                   <button
                     type="button"
-                    className="text-xs text-champagne"
+                    className="text-xs text-emeraude"
                     onClick={() => setChoix(choix.length === devoirs.length ? [] : devoirs.map((d) => d.id))}
                   >
                     {choix.length === devoirs.length ? "Tout décocher" : "Tout cocher"}
@@ -130,15 +130,15 @@ export default function ModaleCopieDevoirs({
                 <ul className="space-y-1.5 mb-4">
                   {devoirs.map((d) => (
                     <li key={d.id}>
-                      <label className="flex items-center gap-2 rounded-xl border border-champagne/15 px-3 py-2 text-sm cursor-pointer hover:border-champagne/40">
+                      <label className="flex items-center gap-2 rounded-xl border border-emeraude/25 px-3 py-2 text-sm cursor-pointer hover:border-emeraude/40">
                         <input
                           type="checkbox"
                           checked={choix.includes(d.id)}
                           onChange={() => basculer(d.id)}
-                          className="accent-[#d4af37]"
+                          className="accent-emeraude"
                         />
                         <span className="min-w-0 flex-1 truncate">{d.nom}</span>
-                        <span className="text-xs text-ivoire/40 shrink-0">
+                        <span className="text-xs text-encre/66 shrink-0">
                           {d.type === "INTERROGATION" ? "/10" : "/20"}
                         </span>
                       </label>
@@ -146,7 +146,7 @@ export default function ModaleCopieDevoirs({
                   ))}
                 </ul>
 
-                <label className="block text-xs text-ivoire/50 mb-1">
+                <label className="block text-xs text-encre/70 mb-1">
                   Date des nouveaux devoirs (modifiable ensuite)
                 </label>
                 <input
@@ -160,13 +160,13 @@ export default function ModaleCopieDevoirs({
           </>
         )}
 
-        {erreur && <p className="text-sm text-red-400 mb-3">{erreur}</p>}
+        {erreur && <p className="text-sm text-red-600 mb-3">{erreur}</p>}
 
         <div className="flex gap-2 justify-end">
           <button
             type="button"
             onClick={onFermer}
-            className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+            className="rounded-xl border border-emeraude/30 px-4 py-2 text-sm hover:border-emeraude/40"
           >
             Annuler
           </button>
@@ -174,7 +174,7 @@ export default function ModaleCopieDevoirs({
             type="button"
             disabled={choix.length === 0 || !date || enCours || chargement}
             onClick={copier}
-            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+            className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm disabled:opacity-50"
           >
             {enCours ? "Copie…" : "Copier"}
           </button>

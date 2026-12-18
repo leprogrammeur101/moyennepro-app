@@ -133,18 +133,18 @@ export default function ImportExcel() {
     (!!apercu?.colonnePrenom || !!apercu?.colonneCombinee);
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour href="/dashboard" label="Tableau de bord" />
-        <h1 className="font-landing italic text-xl sm:text-2xl mb-4">
+        <h1 className="font-landing font-bold text-xl sm:text-2xl mb-4">
           Importer des élèves depuis Excel
         </h1>
 
         {etape === "infos" && (
           <form
             onSubmit={analyserFichier}
-            className="space-y-4 bg-obsidienne-light rounded-2xl border border-champagne/10 p-4"
+            className="space-y-4 bg-carte rounded-2xl border border-emeraude/20 p-4"
           >
             {classesExistantes.length > 0 && (
               <div className="flex gap-4 text-sm">
@@ -153,7 +153,7 @@ export default function ImportExcel() {
                     type="radio"
                     checked={mode === "existante"}
                     onChange={() => setMode("existante")}
-                    className="accent-champagne"
+                    className="accent-emeraude"
                   />
                   Classe existante
                 </label>
@@ -162,7 +162,7 @@ export default function ImportExcel() {
                     type="radio"
                     checked={mode === "nouvelle"}
                     onChange={() => setMode("nouvelle")}
-                    className="accent-champagne"
+                    className="accent-emeraude"
                   />
                   Nouvelle classe
                 </label>
@@ -174,7 +174,7 @@ export default function ImportExcel() {
                 <select
                   value={classeSelectionnee}
                   onChange={(e) => setClasseSelectionnee(e.target.value)}
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm focus:outline-none focus:border-emeraude/40"
                 >
                   {classesExistantes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -183,8 +183,8 @@ export default function ImportExcel() {
                   ))}
                 </select>
 
-                <div className="space-y-2 rounded-xl border border-champagne/15 p-3">
-                  <p className="text-xs text-ivoire/60 font-medium">
+                <div className="space-y-2 rounded-xl border border-emeraude/25 p-3">
+                  <p className="text-xs text-encre/74 font-medium">
                     Que faire des élèves déjà présents ?
                   </p>
                   <label className="flex items-start gap-2 text-sm cursor-pointer">
@@ -192,11 +192,11 @@ export default function ImportExcel() {
                       type="radio"
                       checked={modeImport === "fusion"}
                       onChange={() => setModeImport("fusion")}
-                      className="accent-champagne mt-0.5"
+                      className="accent-emeraude mt-0.5"
                     />
                     <span>
-                      <span className="text-ivoire/90">Fusionner</span>
-                      <span className="block text-xs text-ivoire/50">
+                      <span className="text-encre/94">Fusionner</span>
+                      <span className="block text-xs text-encre/70">
                         Même nom (ou matricule) → on garde l&apos;élève et ses
                         notes. Nouveaux ajoutés, absents du fichier retirés.
                       </span>
@@ -207,11 +207,11 @@ export default function ImportExcel() {
                       type="radio"
                       checked={modeImport === "remplacer"}
                       onChange={() => setModeImport("remplacer")}
-                      className="accent-champagne mt-0.5"
+                      className="accent-emeraude mt-0.5"
                     />
                     <span>
-                      <span className="text-ivoire/90">Tout remplacer</span>
-                      <span className="block text-xs text-ivoire/50">
+                      <span className="text-encre/94">Tout remplacer</span>
+                      <span className="block text-xs text-encre/70">
                         Efface la liste actuelle et les notes, puis importe le
                         fichier.
                       </span>
@@ -226,21 +226,21 @@ export default function ImportExcel() {
                   value={nom}
                   onChange={(e) => setNom(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <input
                   placeholder="Niveau (ex. 3ème)"
                   value={niveau}
                   onChange={(e) => setNiveau(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <input
                   placeholder="Année scolaire (ex. 2026-2027)"
                   value={anneeScolaire}
                   onChange={(e) => setAnneeScolaire(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
               </>
             )}
@@ -250,13 +250,13 @@ export default function ImportExcel() {
               accept=".xlsx,.xls"
               onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
               required
-              className="block text-sm text-ivoire/70"
+              className="block text-sm text-encre/82"
             />
-            {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+            {erreur && <p className="text-sm text-red-600">{erreur}</p>}
             <button
               type="submit"
               disabled={chargement}
-              className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
+              className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
             >
               {chargement ? "Analyse…" : "Analyser le fichier"}
             </button>
@@ -266,9 +266,9 @@ export default function ImportExcel() {
         {etape === "apercu" && apercu && (
           <div>
             {modeCombine ? (
-              <p className="text-sm text-ivoire/70 mb-3 leading-relaxed">
+              <p className="text-sm text-encre/82 mb-3 leading-relaxed">
                 Colonne combinée détectée :{" "}
-                <strong className="text-champagne">{colonneNomChoisie}</strong>
+                <strong className="text-emeraude">{colonneNomChoisie}</strong>
                 {" "}
                 (nom + prénom dans la même cellule). Le nom de famille sera
                 pris comme premier mot, le reste comme prénom(s).
@@ -279,7 +279,7 @@ export default function ImportExcel() {
                 )}
               </p>
             ) : detectionReussie ? (
-              <p className="text-sm text-ivoire/70 mb-3">
+              <p className="text-sm text-encre/82 mb-3">
                 Colonnes détectées : <strong>{apercu.colonneNom}</strong> (nom),
                 {" "}
                 <strong>{apercu.colonnePrenom}</strong> (prénom)
@@ -291,7 +291,7 @@ export default function ImportExcel() {
                 . Vérifie l&apos;aperçu ci-dessous avant de confirmer.
               </p>
             ) : (
-              <p className="text-sm text-champagne/80 mb-3">
+              <p className="text-sm text-emeraude mb-3">
                 Détection automatique incertaine — sélectionne manuellement les
                 colonnes. Si nom et prénom sont dans la même colonne, choisis
                 la même pour les deux listes.
@@ -299,17 +299,17 @@ export default function ImportExcel() {
             )}
 
             {mode === "existante" && (
-              <p className="text-sm mb-3 rounded-xl border border-champagne/20 bg-champagne/5 px-3 py-2 text-ivoire/80">
+              <p className="text-sm mb-3 rounded-xl border border-emeraude/30 bg-emeraude/5 px-3 py-2 text-encre/88">
                 {modeImport === "fusion" ? (
                   <>
-                    <strong className="text-champagne">Fusion</strong> : les
+                    <strong className="text-emeraude">Fusion</strong> : les
                     élèves reconnus (même nom ou matricule) gardent leurs notes.
                     Les nouveaux sont ajoutés ; ceux absents du fichier sont
                     retirés.
                   </>
                 ) : (
                   <>
-                    <strong className="text-champagne">Remplacement</strong> :
+                    <strong className="text-emeraude">Remplacement</strong> :
                     toute la liste et les notes actuelles seront effacées.
                   </>
                 )}
@@ -318,7 +318,7 @@ export default function ImportExcel() {
 
             <div className="flex flex-col sm:flex-row gap-3 mb-4">
               <div className="flex-1">
-                <label className="text-xs text-ivoire/50 block mb-1">
+                <label className="text-xs text-encre/70 block mb-1">
                   Colonne Nom{modeCombine ? " (+ Prénom)" : ""}
                 </label>
                 <select
@@ -330,7 +330,7 @@ export default function ImportExcel() {
                       setColonnePrenomChoisie(v);
                     }
                   }}
-                  className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-carte border border-emeraude/25 px-2 py-1.5 text-sm focus:outline-none focus:border-emeraude/40"
                 >
                   <option value="">— Choisir —</option>
                   {apercu.colonnesDisponibles.map((col) => (
@@ -342,13 +342,13 @@ export default function ImportExcel() {
               </div>
               {!modeCombine && (
                 <div className="flex-1">
-                  <label className="text-xs text-ivoire/50 block mb-1">
+                  <label className="text-xs text-encre/70 block mb-1">
                     Colonne Prénom
                   </label>
                   <select
                     value={colonnePrenomChoisie}
                     onChange={(e) => setColonnePrenomChoisie(e.target.value)}
-                    className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
+                    className="w-full rounded-xl bg-carte border border-emeraude/25 px-2 py-1.5 text-sm focus:outline-none focus:border-emeraude/40"
                   >
                     <option value="">— Choisir —</option>
                     {apercu.colonnesDisponibles.map((col) => (
@@ -360,13 +360,13 @@ export default function ImportExcel() {
                 </div>
               )}
               <div className="flex-1">
-                <label className="text-xs text-ivoire/50 block mb-1">
+                <label className="text-xs text-encre/70 block mb-1">
                   Colonne Matricule (optionnel)
                 </label>
                 <select
                   value={colonneMatriculeChoisie}
                   onChange={(e) => setColonneMatriculeChoisie(e.target.value)}
-                  className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-2 py-1.5 text-sm focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-carte border border-emeraude/25 px-2 py-1.5 text-sm focus:outline-none focus:border-emeraude/40"
                 >
                   <option value="">— Aucune —</option>
                   {apercu.colonnesDisponibles.map((col) => (
@@ -379,18 +379,18 @@ export default function ImportExcel() {
             </div>
 
             <div className="overflow-x-auto mb-4">
-              <table className="w-full text-sm border border-champagne/10 bg-obsidienne-light rounded-2xl overflow-hidden">
+              <table className="w-full text-sm border border-emeraude/20 bg-carte rounded-2xl overflow-hidden">
                 <thead>
                   <tr>
                     {apercu.colonnesDisponibles.map((col) => (
                       <th
                         key={col}
-                        className={`border-b border-champagne/10 px-2 py-1 text-left ${
+                        className={`border-b border-emeraude/20 px-2 py-1 text-left ${
                           col === colonneNomChoisie ||
                           col === colonnePrenomChoisie ||
                           col === colonneMatriculeChoisie
-                            ? "bg-champagne/15 text-champagne"
-                            : "text-ivoire/60"
+                            ? "bg-emeraude/15 text-emeraude"
+                            : "text-encre/74"
                         }`}
                       >
                         {col}
@@ -404,7 +404,7 @@ export default function ImportExcel() {
                       {apercu.colonnesDisponibles.map((col) => (
                         <td
                           key={col}
-                          className="border-b border-champagne/5 px-2 py-1"
+                          className="border-b border-emeraude/15 px-2 py-1"
                         >
                           {ligne.valeurs[col]}
                         </td>
@@ -415,13 +415,13 @@ export default function ImportExcel() {
               </table>
             </div>
 
-            {erreur && <p className="text-sm text-red-400 mb-3">{erreur}</p>}
+            {erreur && <p className="text-sm text-red-600 mb-3">{erreur}</p>}
 
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={confirmerImport}
                 disabled={chargement}
-                className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
+                className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
               >
                 {chargement
                   ? "Import…"
@@ -433,7 +433,7 @@ export default function ImportExcel() {
               </button>
               <button
                 onClick={() => setEtape("infos")}
-                className="rounded-xl border border-champagne/20 px-4 py-2 text-sm hover:border-champagne/40"
+                className="rounded-xl border border-emeraude/30 px-4 py-2 text-sm hover:border-emeraude/40"
               >
                 Modifier le fichier
               </button>

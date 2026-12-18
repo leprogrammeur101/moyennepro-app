@@ -73,9 +73,9 @@ function ToastItem({
     }, [onClose]);
 
     const styles = {
-        success: "bg-obsidienne-light border-champagne/40 text-champagne",
-        error: "bg-obsidienne-light border-red-500/50 text-red-400",
-        info: "bg-obsidienne-light border-ivoire/30 text-ivoire",
+        success: "bg-carte border-emeraude/40 text-emeraude",
+        error: "bg-carte border-red-500/50 text-red-600",
+        info: "bg-carte border-encre/30 text-encre",
     };
 
     const icons = {
@@ -97,7 +97,7 @@ function ToastItem({
             <p className="text-sm font-medium flex-1">{toast.message}</p>
             <button
                 onClick={onClose}
-                className="text-ivoire/40 hover:text-ivoire transition-colors text-lg leading-none"
+                className="text-encre/66 hover:text-encre transition-colors text-lg leading-none"
             >
                 ×
             </button>

@@ -86,11 +86,11 @@ export default function ListeClasses() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour href="/dashboard" label="Tableau de bord" />
-        <h1 className="font-landing italic text-xl sm:text-2xl mb-5">
+        <h1 className="font-landing font-bold text-xl sm:text-2xl mb-5">
           Mes classes
         </h1>
 
@@ -101,7 +101,7 @@ export default function ListeClasses() {
             <SkeletonCarte />
           </div>
         ) : classes.length === 0 ? (
-          <p className="text-sm text-ivoire/50 mb-4">
+          <p className="text-sm text-encre/70 mb-4">
             Aucune classe pour l'instant.
           </p>
         ) : (
@@ -109,20 +109,20 @@ export default function ListeClasses() {
             {classes.map((classe) => (
               <div
                 key={classe.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/10 bg-obsidienne-light p-3 sm:p-4"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/20 bg-carte p-3 sm:p-4"
               >
                 <Link
                   href={`/classes/${classe.id}`}
                   className="flex-1 min-w-0"
                 >
                   <p className="font-medium truncate">{classe.nom}</p>
-                  <p className="text-sm text-ivoire/50">
+                  <p className="text-sm text-encre/70">
                     {classe.niveau} · {classe.annee_scolaire}
                   </p>
                 </Link>
                 <button
                   onClick={() => gererSuppression(classe.id)}
-                  className="shrink-0 text-sm text-red-400 hover:text-red-300 px-1 py-1"
+                  className="shrink-0 text-sm text-red-600 hover:text-red-700 px-1 py-1"
                 >
                   Supprimer
                 </button>
@@ -134,40 +134,40 @@ export default function ListeClasses() {
         {afficherFormulaire ? (
           <form
             onSubmit={soumettreNouvelleClasse}
-            className="space-y-3 bg-obsidienne-light rounded-2xl border border-champagne/10 p-3 sm:p-4"
+            className="space-y-3 bg-carte rounded-2xl border border-emeraude/20 p-3 sm:p-4"
           >
             <input
               placeholder="Nom de la classe (ex. 3ème A)"
               value={nom}
               onChange={(e) => setNom(e.target.value)}
               required
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
             <input
               placeholder="Niveau (ex. 3ème)"
               value={niveau}
               onChange={(e) => setNiveau(e.target.value)}
               required
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
             <input
               placeholder="Année scolaire (ex. 2026-2027)"
               value={anneeScolaire}
               onChange={(e) => setAnneeScolaire(e.target.value)}
               required
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="submit"
-                className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+                className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
               >
                 Créer la classe
               </button>
               <button
                 type="button"
                 onClick={() => setAfficherFormulaire(false)}
-                className="w-full sm:w-auto rounded-xl border border-champagne/20 px-4 py-2.5 text-sm"
+                className="w-full sm:w-auto rounded-xl border border-emeraude/30 px-4 py-2.5 text-sm"
               >
                 Annuler
               </button>
@@ -177,13 +177,13 @@ export default function ListeClasses() {
           <div className="flex flex-col sm:flex-row gap-2">
             <button
               onClick={() => setAfficherFormulaire(true)}
-              className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+              className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
             >
               Créer une classe
             </button>
             <Link
               href="/import"
-              className="w-full sm:w-auto text-center rounded-xl border border-champagne/20 px-4 py-2.5 text-sm hover:border-champagne/40 transition-colors"
+              className="w-full sm:w-auto text-center rounded-xl border border-emeraude/30 px-4 py-2.5 text-sm hover:border-emeraude/40 transition-colors"
             >
               Importer depuis Excel
             </Link>

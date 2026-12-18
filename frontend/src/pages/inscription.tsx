@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import { inscrire, enregistrerSession, listerMatieres, connecterAvecGoogle } from "../lib/api";
 import BoutonConnexionGoogle from "../components/BoutonConnexionGoogle";
+import Logo from "../components/Logo";
 
 const MATIERES_FALLBACK = [
   "Mathématiques",
@@ -81,10 +82,12 @@ export default function Inscription() {
   }
 
   return (
-    <main className="min-h-screen bg-obsidienne text-ivoire font-landing-sans flex items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-obsidienne-light border border-champagne/10 rounded-[2rem] p-8">
-        <p className="font-landing italic text-xl text-center mb-1">MoyennePro</p>
-        <h1 className="text-center text-ivoire/60 text-sm mb-6">
+    <main className="min-h-screen bg-craie text-encre font-landing-sans flex items-center justify-center p-6">
+      <div className="w-full max-w-sm bg-carte border border-emeraude/20 rounded-[2rem] p-8">
+        <div className="flex justify-center mb-3">
+          <Logo taille={64} empile />
+        </div>
+        <h1 className="text-center text-encre/74 text-sm mb-6">
           Créer un compte enseignant
         </h1>
 
@@ -93,9 +96,9 @@ export default function Inscription() {
         </div>
 
         <div className="flex items-center gap-3 my-4">
-          <div className="h-px flex-1 bg-champagne/10" />
-          <span className="text-xs text-ivoire/30">ou</span>
-          <div className="h-px flex-1 bg-champagne/10" />
+          <div className="h-px flex-1 bg-emeraude/10" />
+          <span className="text-xs text-encre/66">ou</span>
+          <div className="h-px flex-1 bg-emeraude/10" />
         </div>
 
         <form onSubmit={soumettreFormulaire} className="space-y-3">
@@ -105,14 +108,14 @@ export default function Inscription() {
               value={prenom}
               onChange={(e) => setPrenom(e.target.value)}
               required
-              className="w-1/2 rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-1/2 rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
             <input
               placeholder="Nom"
               value={nom}
               onChange={(e) => setNom(e.target.value)}
               required
-              className="w-1/2 rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-1/2 rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
           </div>
 
@@ -122,7 +125,7 @@ export default function Inscription() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+            className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
           />
 
           <input
@@ -132,7 +135,7 @@ export default function Inscription() {
             onChange={(e) => setMotDePasse(e.target.value)}
             required
             minLength={8}
-            className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+            className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
           />
 
           {/* Sélecteur de matière */}
@@ -140,14 +143,14 @@ export default function Inscription() {
             value={matiereChoisie}
             onChange={(e) => setMatiereChoisie(e.target.value)}
             required
-            className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm text-ivoire focus:outline-none focus:border-champagne/40"
+            className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm text-encre focus:outline-none focus:border-emeraude/40"
           >
             {matieresDisponibles.map((m) => (
-              <option key={m} value={m} className="bg-obsidienne text-ivoire">
+              <option key={m} value={m} className="bg-craie text-encre">
                 {m}
               </option>
             ))}
-            <option value="__autre__" className="bg-obsidienne text-ivoire">
+            <option value="__autre__" className="bg-craie text-encre">
               Autre (préciser)…
             </option>
           </select>
@@ -158,24 +161,24 @@ export default function Inscription() {
               value={autreMatiere}
               onChange={(e) => setAutreMatiere(e.target.value)}
               required
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
           )}
 
-          {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+          {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
           <button
             type="submit"
             disabled={chargement}
-            className="w-full rounded-[1.25rem] bg-champagne text-obsidienne font-medium py-2.5 text-sm transition-all hover:scale-[1.01] disabled:opacity-60"
+            className="w-full rounded-[1.25rem] bg-emeraude text-craie font-medium py-2.5 text-sm transition-all hover:scale-[1.01] disabled:opacity-60"
           >
             {chargement ? "Création…" : "Créer mon compte"}
           </button>
         </form>
 
-        <p className="text-center text-xs text-ivoire/40 mt-5">
+        <p className="text-center text-xs text-encre/66 mt-5">
           Déjà un compte ?{" "}
-          <Link href="/login" className="text-champagne hover:underline">
+          <Link href="/login" className="text-emeraude hover:underline">
             Se connecter
           </Link>
         </p>

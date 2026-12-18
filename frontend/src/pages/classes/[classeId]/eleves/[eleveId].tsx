@@ -55,8 +55,8 @@ function SectionAppreciation({
 
   return (
     <section className="mt-8">
-      <h2 className="font-landing italic text-base mb-1">Appréciation</h2>
-      <p className="text-xs text-ivoire/50 mb-3">
+      <h2 className="font-landing font-bold text-base mb-1">Appréciation</h2>
+      <p className="text-xs text-encre/70 mb-3">
         Elle apparaît sur la fiche de notes PDF de cet élève pour ce trimestre.
       </p>
       <textarea
@@ -64,9 +64,9 @@ function SectionAppreciation({
         onChange={(e) => setTexte(e.target.value.slice(0, 300))}
         rows={3}
         placeholder="Écris une appréciation ou choisis une suggestion ci-dessous…"
-        className="w-full rounded-xl bg-obsidienne-light border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+        className="w-full rounded-xl bg-carte border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
       />
-      <div className="flex items-center justify-between text-xs text-ivoire/40 mt-1 mb-3">
+      <div className="flex items-center justify-between text-xs text-encre/66 mt-1 mb-3">
         <span>{texte.length} / 300</span>
       </div>
       {suggestions.length > 0 && (
@@ -76,7 +76,7 @@ function SectionAppreciation({
               key={s}
               type="button"
               onClick={() => setTexte(s)}
-              className="text-left text-xs rounded-lg border border-champagne/15 px-3 py-2 text-ivoire/70 hover:border-champagne/40 hover:text-ivoire"
+              className="text-left text-xs rounded-lg border border-emeraude/25 px-3 py-2 text-encre/82 hover:border-emeraude/40 hover:text-encre"
             >
               {s}
             </button>
@@ -87,7 +87,7 @@ function SectionAppreciation({
         type="button"
         onClick={enregistrer}
         disabled={enCours || texte.trim() === enregistre.trim()}
-        className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm disabled:opacity-50"
+        className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm disabled:opacity-50"
       >
         {enCours ? "Enregistrement…" : "Enregistrer l'appréciation"}
       </button>
@@ -193,7 +193,7 @@ export default function FicheElevePage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour
@@ -209,17 +209,17 @@ export default function FicheElevePage() {
             <SkeletonTableau rows={5} />
           </div>
         ) : erreur ? (
-          <p className="text-sm text-red-400">{erreur}</p>
+          <p className="text-sm text-red-600">{erreur}</p>
         ) : !fiche ? (
-          <p className="text-sm text-ivoire/50">Élève introuvable.</p>
+          <p className="text-sm text-encre/70">Élève introuvable.</p>
         ) : (
           <>
             {edition ? (
               <form
                 onSubmit={enregistrerModifications}
-                className="mb-6 space-y-3 rounded-2xl border border-champagne/15 bg-obsidienne-light p-4"
+                className="mb-6 space-y-3 rounded-2xl border border-emeraude/25 bg-carte p-4"
               >
-                <p className="text-sm font-medium text-champagne mb-1">
+                <p className="text-sm font-medium text-emeraude mb-1">
                   Modifier l'élève
                 </p>
                 <input
@@ -227,14 +227,14 @@ export default function FicheElevePage() {
                   onChange={(e) => setNom(e.target.value)}
                   required
                   placeholder="Nom"
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <input
                   value={prenom}
                   onChange={(e) => setPrenom(e.target.value)}
                   required
                   placeholder="Prénom"
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <input
                   value={matricule}
@@ -242,13 +242,13 @@ export default function FicheElevePage() {
                   placeholder="12345678A (optionnel)"
                   maxLength={9}
                   title="8 chiffres + 1 lettre"
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm font-mono placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm font-mono placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <button
                     type="submit"
                     disabled={sauvegarde}
-                    className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm disabled:opacity-60"
+                    className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm disabled:opacity-60"
                   >
                     {sauvegarde ? "Enregistrement…" : "Enregistrer"}
                   </button>
@@ -260,7 +260,7 @@ export default function FicheElevePage() {
                       setPrenom(fiche.eleve.prenom);
                       setMatricule(fiche.eleve.matricule || "");
                     }}
-                    className="w-full sm:w-auto rounded-xl border border-champagne/20 px-4 py-2.5 text-sm"
+                    className="w-full sm:w-auto rounded-xl border border-emeraude/30 px-4 py-2.5 text-sm"
                   >
                     Annuler
                   </button>
@@ -270,11 +270,11 @@ export default function FicheElevePage() {
               <div className="mb-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h1 className="font-landing italic text-xl sm:text-2xl mb-1">
+                    <h1 className="font-landing font-bold text-xl sm:text-2xl mb-1">
                       {fiche.eleve.nom} {fiche.eleve.prenom}
                     </h1>
                     {fiche.eleve.matricule && (
-                      <p className="text-sm text-ivoire/50 font-mono">
+                      <p className="text-sm text-encre/70 font-mono">
                         {fiche.eleve.matricule}
                       </p>
                     )}
@@ -282,7 +282,7 @@ export default function FicheElevePage() {
                   <button
                     type="button"
                     onClick={() => setEdition(true)}
-                    className="shrink-0 text-sm text-champagne/90 hover:text-champagne underline-offset-2 hover:underline"
+                    className="shrink-0 text-sm text-emeraude hover:text-emeraude underline-offset-2 hover:underline"
                   >
                     Modifier
                   </button>
@@ -291,14 +291,14 @@ export default function FicheElevePage() {
             )}
 
             <div className="flex flex-wrap items-center gap-3 mt-1 mb-5">
-              <div className="rounded-xl border border-champagne/20 bg-champagne/10 px-3 py-2">
-                <p className="text-xs text-ivoire/50">Moyenne</p>
-                <p className="text-lg font-medium text-champagne">
+              <div className="rounded-xl border border-emeraude/30 bg-emeraude/10 px-3 py-2">
+                <p className="text-xs text-encre/70">Moyenne</p>
+                <p className="text-lg font-medium text-emeraude">
                   {fiche.moyenne !== null ? fiche.moyenne : "—"}
                 </p>
               </div>
               {periode && (
-                <p className="text-sm text-champagne/80">
+                <p className="text-sm text-emeraude">
                   {periode.nom} · {periode.annee_scolaire}
                 </p>
               )}
@@ -306,16 +306,16 @@ export default function FicheElevePage() {
                 type="button"
                 onClick={telechargerFiche}
                 disabled={exportEnCours}
-                className="ml-auto rounded-xl border border-champagne/30 px-3 py-2 text-sm text-champagne hover:border-champagne/60 disabled:opacity-60"
+                className="ml-auto rounded-xl border border-emeraude/30 px-3 py-2 text-sm text-emeraude hover:border-emeraude/60 disabled:opacity-60"
               >
                 {exportEnCours ? "Génération…" : "Fiche PDF"}
               </button>
             </div>
 
-            <h2 className="font-landing italic text-base mb-3">Notes</h2>
+            <h2 className="font-landing font-bold text-base mb-3">Notes</h2>
 
             {fiche.notes.length === 0 ? (
-              <p className="text-sm text-ivoire/50">
+              <p className="text-sm text-encre/70">
                 Aucun devoir pour cette période.
               </p>
             ) : (
@@ -323,14 +323,14 @@ export default function FicheElevePage() {
                 {fiche.notes.map((n) => (
                   <li
                     key={n.devoirId}
-                    className="rounded-xl border border-champagne/10 bg-obsidienne-light px-3 py-3"
+                    className="rounded-xl border border-emeraude/20 bg-carte px-3 py-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">
                           {n.devoirNom}
                         </p>
-                        <p className="text-xs text-ivoire/50 mt-0.5">
+                        <p className="text-xs text-encre/70 mt-0.5">
                           {n.type === "INTERROGATION"
                             ? "Interrogation"
                             : "Devoir"}{" "}
@@ -339,23 +339,23 @@ export default function FicheElevePage() {
                       </div>
                       <div className="text-right shrink-0">
                         {n.absent ? (
-                          <span className="text-sm text-amber-400/90">
+                          <span className="text-sm text-amber-700/90">
                             Absent
                           </span>
                         ) : n.valeur !== null ? (
-                          <span className="text-sm font-medium text-champagne">
+                          <span className="text-sm font-medium text-emeraude">
                             {n.valeur}
-                            <span className="text-ivoire/40 font-normal">
+                            <span className="text-encre/66 font-normal">
                               /{n.baremeMax}
                             </span>
                           </span>
                         ) : (
-                          <span className="text-sm text-ivoire/40">—</span>
+                          <span className="text-sm text-encre/66">—</span>
                         )}
                         {!n.absent && n.valeur !== null && n.ajustement !== 0 && (
                           <span
                             className={`block text-xs ${
-                              n.ajustement > 0 ? "text-emerald-300" : "text-red-300"
+                              n.ajustement > 0 ? "text-emerald-700" : "text-red-600"
                             }`}
                           >
                             {n.ajustement > 0 ? "+" : "−"}
@@ -364,17 +364,17 @@ export default function FicheElevePage() {
                           </span>
                         )}
                         {n.etat === "non_retenue" && (
-                          <span className="block text-xs text-ivoire/40">
+                          <span className="block text-xs text-encre/66">
                             Non retenue — la meilleure note du groupe compte
                           </span>
                         )}
                         {n.etat === "retenue" && (
-                          <span className="block text-xs text-champagne/70">
+                          <span className="block text-xs text-emeraude">
                             Meilleure note retenue
                           </span>
                         )}
                         {n.etat === "ecartee" && (
-                          <span className="block text-xs text-ivoire/40">
+                          <span className="block text-xs text-encre/66">
                             Écartée du calcul
                           </span>
                         )}
@@ -382,7 +382,7 @@ export default function FicheElevePage() {
                     </div>
                     <Link
                       href={`/devoirs/${n.devoirId}?classeId=${classeId}`}
-                      className="inline-block mt-2 text-xs text-champagne/80 hover:text-champagne"
+                      className="inline-block mt-2 text-xs text-emeraude hover:text-emeraude"
                     >
                       Ouvrir la grille de saisie →
                     </Link>

@@ -61,7 +61,7 @@ export default function PageAbonnement() {
 
   if (chargement) {
     return (
-      <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+      <div className="min-h-screen bg-craie text-encre font-landing-sans">
         <Navbar />
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour href="/dashboard" label="Tableau de bord" />
@@ -79,18 +79,18 @@ export default function PageAbonnement() {
   const modeBeta = abonnement?.modeBeta === true;
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
         <BoutonRetour href="/dashboard" label="Tableau de bord" />
-        <h1 className="font-landing italic text-2xl mb-4">Mon abonnement</h1>
+        <h1 className="font-landing font-bold text-2xl mb-4">Mon abonnement</h1>
 
         {modeBeta && (
-          <div className="rounded-2xl border border-champagne/25 bg-champagne/10 p-4 mb-6">
-            <p className="font-medium text-champagne mb-1">
+          <div className="rounded-2xl border border-emeraude/35 bg-emeraude/10 p-4 mb-6">
+            <p className="font-medium text-emeraude mb-1">
               Phase beta — tout est gratuit
             </p>
-            <p className="text-sm text-ivoire/70 leading-relaxed">
+            <p className="text-sm text-encre/82 leading-relaxed">
               Classes et exports PDF illimités pendant la phase de test.
               Les abonnements payants seront proposés plus tard : rien à payer
               pour l'instant.
@@ -99,12 +99,12 @@ export default function PageAbonnement() {
         )}
 
         {abonnement && (
-          <div className="rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 mb-6">
-            <p className="text-sm text-ivoire/50">Plan actuel</p>
+          <div className="rounded-2xl border border-emeraude/20 bg-carte p-4 mb-6">
+            <p className="text-sm text-encre/70">Plan actuel</p>
             <p className="font-medium">
               {modeBeta ? "Beta gratuite (illimité)" : LIBELLE_PLAN[abonnement.plan]}
             </p>
-            <p className="text-sm text-ivoire/50 mt-1">
+            <p className="text-sm text-encre/70 mt-1">
               Statut :{" "}
               {modeBeta
                 ? "Accès complet"
@@ -116,7 +116,7 @@ export default function PageAbonnement() {
           </div>
         )}
 
-        {erreur && <p className="text-sm text-red-400 mb-3">{erreur}</p>}
+        {erreur && <p className="text-sm text-red-600 mb-3">{erreur}</p>}
 
         {!modeBeta && (
           <>
@@ -126,11 +126,11 @@ export default function PageAbonnement() {
                 .map((p) => (
                   <div
                     key={p.plan}
-                    className="flex items-center justify-between rounded-2xl border border-champagne/10 bg-obsidienne-light p-4"
+                    className="flex items-center justify-between rounded-2xl border border-emeraude/20 bg-carte p-4"
                   >
                     <div>
                       <p className="font-medium">{LIBELLE_PLAN[p.plan]}</p>
-                      <p className="text-sm text-ivoire/50">
+                      <p className="text-sm text-encre/70">
                         {p.prix.toLocaleString("fr-FR")} FCFA
                       </p>
                     </div>
@@ -139,7 +139,7 @@ export default function PageAbonnement() {
                       disabled={
                         enCours === p.plan || abonnement?.plan === p.plan
                       }
-                      className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-50"
+                      className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-50"
                     >
                       {enCours === p.plan
                         ? "Redirection…"
@@ -151,7 +151,7 @@ export default function PageAbonnement() {
                 ))}
             </div>
 
-            <p className="text-xs text-ivoire/30 mt-6">
+            <p className="text-xs text-encre/66 mt-6">
               Le paiement s'effectue via Mobile Money (Orange Money, MTN
               Money, Wave) sur la page sécurisée CinetPay.
             </p>

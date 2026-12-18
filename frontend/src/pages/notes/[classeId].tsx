@@ -142,11 +142,11 @@ export default function ResultatsClasse() {
 
   if (periodes.length === 0) {
     return (
-      <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+      <div className="min-h-screen bg-craie text-encre font-landing-sans">
         <Navbar />
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour href={hrefRetour} label="Retour à la classe" />
-          <p className="text-sm text-ivoire/50">
+          <p className="text-sm text-encre/70">
             Chargement des périodes…
           </p>
         </main>
@@ -155,17 +155,17 @@ export default function ResultatsClasse() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour href={hrefRetour} label="Retour à la classe" />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-          <h1 className="font-landing italic text-xl sm:text-2xl">
+          <h1 className="font-landing font-bold text-xl sm:text-2xl">
             Moyennes et rangs
           </h1>
           {periode && (
-            <p className="text-sm text-champagne/80">
+            <p className="text-sm text-emeraude">
               {periode.nom} · {periode.annee_scolaire}
             </p>
           )}
@@ -177,12 +177,12 @@ export default function ResultatsClasse() {
             <SkeletonTableau rows={8} />
           </div>
         ) : !resultats ? (
-          <p className="text-sm text-red-400">
+          <p className="text-sm text-red-600">
             Impossible de charger les résultats.
           </p>
         ) : (
           <>
-            <p className="text-sm text-ivoire/50 mb-4 leading-relaxed">
+            <p className="text-sm text-encre/70 mb-4 leading-relaxed">
               Complétude de la saisie : {resultats.completude}%
               {resultats.completude < 100 &&
                 " — le rang s'affichera une fois toutes les notes saisies"}
@@ -192,25 +192,25 @@ export default function ResultatsClasse() {
               {resultats.resultats.map((r) => (
                 <div
                   key={r.eleveId}
-                  className="rounded-xl border border-champagne/10 bg-obsidienne-light px-4 py-3 flex items-center justify-between gap-3"
+                  className="rounded-xl border border-emeraude/20 bg-carte px-4 py-3 flex items-center justify-between gap-3"
                 >
                   <span className="min-w-0 truncate">
                     <span className="text-sm font-medium">
                       {r.nom} {r.prenom}
                     </span>
                     {r.matricule && (
-                      <span className="block text-xs text-ivoire/45 font-mono">
+                      <span className="block text-xs text-encre/66 font-mono">
                         {r.matricule}
                       </span>
                     )}
                   </span>
                   <div className="flex items-center gap-4 text-sm shrink-0">
-                    <span className="text-ivoire/70">{r.moyenne ?? "—"}</span>
+                    <span className="text-encre/82">{r.moyenne ?? "—"}</span>
                     <span
                       className={
                         r.rang === 1
-                          ? "text-champagne font-medium"
-                          : "text-ivoire/60"
+                          ? "text-emeraude font-medium"
+                          : "text-encre/74"
                       }
                     >
                       {formaterRang(r.rang, r.exaequo)}
@@ -221,16 +221,16 @@ export default function ResultatsClasse() {
             </div>
 
             <div className="hidden sm:block overflow-x-auto -mx-1 mb-4">
-              <table className="w-full text-sm border border-champagne/10 bg-obsidienne-light rounded-2xl overflow-hidden">
+              <table className="w-full text-sm border border-emeraude/20 bg-carte rounded-2xl overflow-hidden">
                 <thead>
                   <tr>
-                    <th className="border-b border-champagne/10 px-3 py-2 text-left text-ivoire/60 font-medium">
+                    <th className="border-b border-emeraude/20 px-3 py-2 text-left text-encre/74 font-medium">
                       Élève
                     </th>
-                    <th className="border-b border-champagne/10 px-3 py-2 text-left text-ivoire/60 font-medium">
+                    <th className="border-b border-emeraude/20 px-3 py-2 text-left text-encre/74 font-medium">
                       Moyenne
                     </th>
-                    <th className="border-b border-champagne/10 px-3 py-2 text-left text-ivoire/60 font-medium">
+                    <th className="border-b border-emeraude/20 px-3 py-2 text-left text-encre/74 font-medium">
                       Rang
                     </th>
                   </tr>
@@ -238,22 +238,22 @@ export default function ResultatsClasse() {
                 <tbody>
                   {resultats.resultats.map((r) => (
                     <tr key={r.eleveId}>
-                      <td className="border-b border-champagne/5 px-3 py-2">
+                      <td className="border-b border-emeraude/15 px-3 py-2">
                         <span className="block">
                           {r.nom} {r.prenom}
                         </span>
                         {r.matricule && (
-                          <span className="text-xs text-ivoire/45 font-mono">
+                          <span className="text-xs text-encre/66 font-mono">
                             {r.matricule}
                           </span>
                         )}
                       </td>
-                      <td className="border-b border-champagne/5 px-3 py-2">
+                      <td className="border-b border-emeraude/15 px-3 py-2">
                         {r.moyenne ?? "—"}
                       </td>
-                      <td className="border-b border-champagne/5 px-3 py-2">
+                      <td className="border-b border-emeraude/15 px-3 py-2">
                         {r.rang === 1 ? (
-                          <span className="text-champagne font-medium">
+                          <span className="text-emeraude font-medium">
                             {formaterRang(r.rang, r.exaequo)}
                           </span>
                         ) : (
@@ -269,21 +269,21 @@ export default function ResultatsClasse() {
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 onClick={exporterCsv}
-                className="w-full sm:w-auto rounded-xl border border-champagne/25 px-4 py-2.5 text-sm hover:border-champagne/50 transition-colors"
+                className="w-full sm:w-auto rounded-xl border border-emeraude/35 px-4 py-2.5 text-sm hover:border-emeraude/50 transition-colors"
               >
                 Exporter Excel (CSV)
               </button>
               <button
                 onClick={telechargerPdf}
                 disabled={export_}
-                className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
+                className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
               >
                 {export_ ? "Génération…" : "Télécharger le PDF"}
               </button>
               <button
                 onClick={telechargerFiches}
                 disabled={fichesEnCours}
-                className="w-full sm:w-auto rounded-xl border border-champagne/25 px-4 py-2.5 text-sm hover:border-champagne/50 transition-colors disabled:opacity-60"
+                className="w-full sm:w-auto rounded-xl border border-emeraude/35 px-4 py-2.5 text-sm hover:border-emeraude/50 transition-colors disabled:opacity-60"
               >
                 {fichesEnCours ? "Génération…" : "Fiches élèves (PDF)"}
               </button>

@@ -13,7 +13,7 @@ export default function Document() {
         <meta charSet="utf-8" />
         <title>{SITE_TITLE}</title>
         <meta name="description" content={SITE_DESCRIPTION} />
-        <meta name="theme-color" content="#C9A84C" />
+        <meta name="theme-color" content="#0B7F58" />
 
         {/* Open Graph */}
         <meta property="og:type" content="website" />
@@ -32,14 +32,10 @@ export default function Document() {
         <link rel="manifest" href="/manifest.json" />
 
         {/* Icônes */}
-        <link rel="icon" href="/icons/icon-192.png" type="image/png" />
-        <link
-          rel="icon"
-          href="/icons/icon-512.png"
-          sizes="512x512"
-          type="image/png"
-        />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+        <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
       </Head>
       <body>
         <Main />

@@ -84,12 +84,12 @@ export default function PageProfil() {
 
   if (chargement) {
     return (
-      <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+      <div className="min-h-screen bg-craie text-encre font-landing-sans">
         <Navbar />
         <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
           <BoutonRetour href="/dashboard" label="Tableau de bord" />
           <Skeleton className="h-8 w-32 mb-6" />
-          <div className="space-y-4 rounded-2xl border border-champagne/10 bg-obsidienne-light p-4">
+          <div className="space-y-4 rounded-2xl border border-emeraude/20 bg-carte p-4">
             <Skeleton className="h-10 w-full rounded-xl" />
             <Skeleton className="h-10 w-full rounded-xl" />
             <Skeleton className="h-10 w-full rounded-xl" />
@@ -102,15 +102,15 @@ export default function PageProfil() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto">
         <BoutonRetour href="/dashboard" label="Tableau de bord" />
-        <h1 className="font-landing italic text-2xl mb-1">Mon profil</h1>
-        <p className="text-sm text-ivoire/50 mb-6">{profil?.email}</p>
+        <h1 className="font-landing font-bold text-2xl mb-1">Mon profil</h1>
+        <p className="text-sm text-encre/70 mb-6">{profil?.email}</p>
 
         {!profil?.matiere && (
-          <p className="text-sm text-champagne bg-champagne/10 border border-champagne/20 rounded-2xl p-3 mb-4">
+          <p className="text-sm text-emeraude bg-emeraude/10 border border-emeraude/30 rounded-2xl p-3 mb-4">
             Il te reste à choisir ta matière avant de continuer — un enseignant
             n'en enseigne qu'une seule dans MoyennePro, ça détermine
             les classes que tu gères.
@@ -119,37 +119,37 @@ export default function PageProfil() {
 
         <form
           onSubmit={enregistrer}
-          className="space-y-4 bg-obsidienne-light rounded-2xl border border-champagne/10 p-4"
+          className="space-y-4 bg-carte rounded-2xl border border-emeraude/20 p-4"
         >
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="text-sm text-ivoire/60 block mb-1">Prénom</label>
+              <label className="text-sm text-encre/74 block mb-1">Prénom</label>
               <input
                 value={prenom}
                 onChange={(e) => setPrenom(e.target.value)}
                 required
-                className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
+                className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm focus:outline-none focus:border-emeraude/40"
               />
             </div>
             <div className="flex-1">
-              <label className="text-sm text-ivoire/60 block mb-1">Nom</label>
+              <label className="text-sm text-encre/74 block mb-1">Nom</label>
               <input
                 value={nom}
                 onChange={(e) => setNom(e.target.value)}
                 required
-                className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
+                className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm focus:outline-none focus:border-emeraude/40"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-sm text-ivoire/60 block mb-1">
+            <label className="text-sm text-encre/74 block mb-1">
               Matière enseignée
             </label>
             <select
               value={matiereChoisie}
               onChange={(e) => setMatiereChoisie(e.target.value)}
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm focus:outline-none focus:border-emeraude/40"
             >
               {matieresDisponibles.map((m) => (
                 <option key={m} value={m}>
@@ -165,19 +165,19 @@ export default function PageProfil() {
               placeholder="Nom de la matière"
               value={autreMatiere}
               onChange={(e) => setAutreMatiere(e.target.value)}
-              className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+              className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
             />
           )}
 
-          {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+          {erreur && <p className="text-sm text-red-600">{erreur}</p>}
           {confirmation && (
-            <p className="text-sm text-champagne">Profil mis à jour.</p>
+            <p className="text-sm text-emeraude">Profil mis à jour.</p>
           )}
 
           <button
             type="submit"
             disabled={enregistrement}
-            className="rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
+            className="rounded-xl bg-emeraude text-craie font-medium px-4 py-2 text-sm transition-all hover:scale-[1.02] disabled:opacity-60"
           >
             {enregistrement ? "Enregistrement…" : "Enregistrer"}
           </button>

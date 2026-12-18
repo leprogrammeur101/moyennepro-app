@@ -56,7 +56,7 @@ export default function BandeauHorsLigne() {
   return (
     <div
       role="status"
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:max-w-sm z-40 rounded-xl border border-amber-400/40 bg-obsidienne-light/95 backdrop-blur px-4 py-3 text-xs leading-relaxed text-amber-300 shadow-lg"
+      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:max-w-sm z-40 rounded-xl border border-amber-600/40 bg-carte/95 backdrop-blur px-4 py-3 text-xs leading-relaxed text-amber-700 shadow-lg"
     >
       {enLigne ? (
         <>

@@ -14,6 +14,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { estConnecte } from "../lib/useAuth";
+import Logo from "../components/Logo";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -101,7 +102,7 @@ export default function Landing() {
             maxWidth: scrolled ? 560 : 880,
             paddingTop: scrolled ? 10 : 16,
             paddingBottom: scrolled ? 10 : 16,
-            backgroundColor: scrolled ? "rgba(13,13,18,0.9)" : "rgba(13,13,18,0.35)",
+            backgroundColor: scrolled ? "rgba(251,248,241,0.95)" : "rgba(251,248,241,0.7)",
             duration: 0.4,
             ease: "power2.out",
             overwrite: "auto",
@@ -176,7 +177,7 @@ export default function Landing() {
   }, []);
 
   return (
-    <div ref={rootRef} className="bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div ref={rootRef} className="bg-craie text-encre font-landing-sans overflow-x-hidden">
       {/* Bruit de fond */}
       <div
         className="fixed inset-0 z-[1] pointer-events-none opacity-[0.05]"
@@ -187,25 +188,25 @@ export default function Landing() {
       {/* NAVBAR — île flottante */}
       <div
         ref={navRef}
-        className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[94%] rounded-full border border-champagne/15 backdrop-blur-md flex items-center justify-between px-6 py-4"
-        style={{ maxWidth: 880, backgroundColor: "rgba(13,13,18,0.35)" }}
+        className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[94%] rounded-full border border-emeraude/25 backdrop-blur-md flex items-center justify-between px-6 py-4"
+        style={{ maxWidth: 880, backgroundColor: "rgba(251,248,241,0.7)" }}
       >
-        <span className="font-landing italic text-lg tracking-tight">MoyennePro</span>
-        <div className="hidden md:flex items-center gap-8 text-sm text-ivoire/70">
-          <a href="#fonctionnalites" className="hover:text-ivoire transition-colors">
+        <Logo taille={32} />
+        <div className="hidden md:flex items-center gap-8 text-sm text-encre/82">
+          <a href="#fonctionnalites" className="hover:text-encre transition-colors">
             Fonctionnalités
           </a>
-          <a href="#tarifs" className="hover:text-ivoire transition-colors">
+          <a href="#tarifs" className="hover:text-encre transition-colors">
             Tarifs
           </a>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/login" className="text-sm text-ivoire/70 hover:text-ivoire transition-colors hidden sm:block">
+          <Link href="/login" className="text-sm text-encre/82 hover:text-encre transition-colors hidden sm:block">
             Se connecter
           </Link>
           <Link
             href="/inscription"
-            className="bg-champagne text-obsidienne text-sm font-medium px-4 py-2 rounded-full transition-all hover:scale-[1.03] hover:-translate-y-px"
+            className="bg-emeraude text-craie text-sm font-medium px-4 py-2 rounded-full transition-all hover:scale-[1.03] hover:-translate-y-px"
           >
             Commencer
           </Link>
@@ -215,7 +216,7 @@ export default function Landing() {
       {/* HERO */}
       <section className="relative min-h-[100dvh] flex flex-col items-center justify-center px-6 text-center">
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-30"
+          className="absolute inset-0 bg-cover bg-center opacity-25"
           style={{
             backgroundImage:
               "url('https://images.unsplash.com/photo-1455390582262-044cdead277a?q=80&w=1600&auto=format&fit=crop')",
@@ -226,40 +227,40 @@ export default function Landing() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(13,13,18,0.4) 0%, rgba(13,13,18,0.85) 55%, #0D0D12 100%)",
+              "linear-gradient(180deg, rgba(251,248,241,0.55) 0%, rgba(251,248,241,0.92) 55%, #FBF8F1 100%)",
           }}
           aria-hidden="true"
         />
 
         <div className="relative z-10 max-w-3xl">
-          <p className="uppercase tracking-[0.25em] text-xs text-champagne/80 mb-6">
+          <p className="uppercase tracking-[0.25em] text-xs text-emeraude mb-6">
             Collège & lycée — Côte d'Ivoire
           </p>
           <h1 ref={heroTitreRef}>
-            <span className="block font-landing-sans font-medium text-2xl md:text-3xl text-ivoire/85 mb-1">
+            <span className="block font-landing-sans font-medium text-2xl md:text-3xl text-encre/90 mb-1">
               Vos notes
             </span>
-            <span className="block font-landing italic text-5xl md:text-7xl leading-[1.05]">
+            <span className="block font-landing font-bold text-5xl md:text-7xl leading-[1.05]">
               méritent mieux
               <br />
               qu'un tableur.
             </span>
           </h1>
-          <p ref={heroSousTitreRef} className="mt-8 text-ivoire/60 text-base md:text-lg max-w-xl mx-auto">
+          <p ref={heroSousTitreRef} className="mt-8 text-encre/74 text-base md:text-lg max-w-xl mx-auto">
             Importez votre classe, saisissez vos notes, MoyennePro calcule la moyenne pondérée
             et le rang de chaque élève — dans votre matière, sans formule à refaire chaque trimestre.
           </p>
           <div ref={heroCtaRef} className="mt-10 flex items-center justify-center gap-4">
             <Link
               href="/inscription"
-              className="group bg-champagne text-obsidienne font-medium px-7 py-3.5 rounded-[2rem] flex items-center gap-2 transition-all hover:scale-[1.03] hover:-translate-y-px"
+              className="group bg-emeraude text-craie font-medium px-7 py-3.5 rounded-[2rem] flex items-center gap-2 transition-all hover:scale-[1.03] hover:-translate-y-px"
             >
               Commencer gratuitement
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="/login"
-              className="text-ivoire/70 hover:text-ivoire text-sm font-medium transition-colors"
+              className="text-encre/82 hover:text-encre text-sm font-medium transition-colors"
             >
               Se connecter
             </Link>
@@ -269,29 +270,29 @@ export default function Landing() {
 
       {/* FONCTIONNALITÉS */}
       <section id="fonctionnalites" className="relative z-10 max-w-5xl mx-auto px-6 py-28">
-        <p className="uppercase tracking-[0.2em] text-xs text-champagne/70 mb-3">L'essentiel</p>
-        <h2 className="font-landing italic text-3xl md:text-4xl mb-14 max-w-lg">
+        <p className="uppercase tracking-[0.2em] text-xs text-emeraude mb-3">L'essentiel</p>
+        <h2 className="font-landing font-bold text-3xl md:text-4xl mb-14 max-w-lg">
           Trois gestes, tout le trimestre.
         </h2>
         <div className="grid md:grid-cols-3 gap-5">
-          <div className="feature-card bg-obsidienne-light border border-champagne/10 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
-            <FileSpreadsheet size={28} className="text-champagne mb-6" />
-            <p className="font-landing italic text-xl mb-3">Import Excel</p>
-            <p className="text-sm text-ivoire/55 leading-relaxed">
+          <div className="feature-card bg-carte border border-emeraude/20 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
+            <FileSpreadsheet size={28} className="text-emeraude mb-6" />
+            <p className="font-landing font-bold text-xl mb-3">Import Excel</p>
+            <p className="text-sm text-encre/70 leading-relaxed">
               La liste de vos élèves, colonnes reconnues automatiquement, sans mise en forme à refaire.
             </p>
           </div>
-          <div className="feature-card bg-obsidienne-light border border-champagne/10 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
-            <Calculator size={28} className="text-champagne mb-6" />
-            <p className="font-landing italic text-xl mb-3">Calcul automatique</p>
-            <p className="text-sm text-ivoire/55 leading-relaxed">
+          <div className="feature-card bg-carte border border-emeraude/20 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
+            <Calculator size={28} className="text-emeraude mb-6" />
+            <p className="font-landing font-bold text-xl mb-3">Calcul automatique</p>
+            <p className="text-sm text-encre/70 leading-relaxed">
               Interrogations sur 10, devoirs sur 20 — moyenne et rang recalculés à chaque note saisie.
             </p>
           </div>
-          <div className="feature-card bg-obsidienne-light border border-champagne/10 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
-            <FileDown size={28} className="text-champagne mb-6" />
-            <p className="font-landing italic text-xl mb-3">Export PDF</p>
-            <p className="text-sm text-ivoire/55 leading-relaxed">
+          <div className="feature-card bg-carte border border-emeraude/20 rounded-[2.5rem] p-8 transition-all hover:scale-[1.03] hover:-translate-y-1">
+            <FileDown size={28} className="text-emeraude mb-6" />
+            <p className="font-landing font-bold text-xl mb-3">Export PDF</p>
+            <p className="text-sm text-encre/70 leading-relaxed">
               Un tableau propre à imprimer ou partager, prêt pour le conseil de classe.
             </p>
           </div>
@@ -301,16 +302,16 @@ export default function Landing() {
       {/* PHILOSOPHIE */}
       <section className="relative z-10 bg-black py-32 px-6">
         <div className="max-w-3xl mx-auto text-center">
-          <p className="philosophie-ligne uppercase tracking-[0.25em] text-xs text-champagne/70 mb-10">
+          <p className="philosophie-ligne uppercase tracking-[0.25em] text-xs text-emeraude mb-10">
             Notre conviction
           </p>
-          <p className="philosophie-ligne font-landing italic text-3xl md:text-5xl leading-[1.3] mb-6">
+          <p className="philosophie-ligne font-landing font-bold text-3xl md:text-5xl leading-[1.3] mb-6">
             Un enseignant devrait passer son temps à enseigner.
           </p>
-          <p className="philosophie-ligne font-landing italic text-3xl md:text-5xl leading-[1.3] mb-6 text-ivoire/50">
+          <p className="philosophie-ligne font-landing font-bold text-3xl md:text-5xl leading-[1.3] mb-6 text-encre/70">
             Pas à recompter des moyennes à la main.
           </p>
-          <p className="philosophie-ligne font-landing italic text-3xl md:text-5xl leading-[1.3] text-champagne">
+          <p className="philosophie-ligne font-landing font-bold text-3xl md:text-5xl leading-[1.3] text-emeraude">
             MoyennePro s'occupe du calcul. Vous, du reste.
           </p>
         </div>
@@ -318,8 +319,8 @@ export default function Landing() {
 
       {/* PROTOCOLE — sticky scroll */}
       <section className="relative z-10 max-w-5xl mx-auto px-6 py-16">
-        <p className="uppercase tracking-[0.2em] text-xs text-champagne/70 mb-3">Le protocole</p>
-        <h2 className="font-landing italic text-3xl md:text-4xl mb-8 max-w-lg">
+        <p className="uppercase tracking-[0.2em] text-xs text-emeraude mb-3">Le protocole</p>
+        <h2 className="font-landing font-bold text-3xl md:text-4xl mb-8 max-w-lg">
           De la liste d'élèves au bulletin.
         </h2>
 
@@ -327,22 +328,22 @@ export default function Landing() {
           <div className="space-y-10">
             {ETAPES.map((etape, i) => (
               <div key={etape.numero} id={`etape-${i}`} className="py-6">
-                <span className="text-champagne/50 font-landing italic text-sm mb-3 block">{etape.numero}</span>
-                <h3 className="font-landing italic text-3xl mb-3">{etape.titre}</h3>
-                <p className="text-ivoire/55 max-w-sm leading-relaxed">{etape.description}</p>
+                <span className="text-emeraude/80 font-landing font-bold text-sm mb-3 block">{etape.numero}</span>
+                <h3 className="font-landing font-bold text-3xl mb-3">{etape.titre}</h3>
+                <p className="text-encre/70 max-w-sm leading-relaxed">{etape.description}</p>
               </div>
             ))}
           </div>
 
           <div className="hidden md:block sticky top-1/4 h-fit">
-            <div className="bg-obsidienne-light border border-champagne/15 rounded-[2.5rem] p-10 aspect-square flex flex-col items-center justify-center text-center transition-colors duration-500">
+            <div className="bg-carte border border-emeraude/25 rounded-[2.5rem] p-10 aspect-square flex flex-col items-center justify-center text-center transition-colors duration-500">
               {ETAPES.map((etape, i) => {
                 const Icone = etape.Icone;
                 return (
                   <div key={etape.numero} className={i === etapeActive ? "block" : "hidden"}>
-                    <Icone size={40} className="text-champagne mx-auto mb-6" />
-                    <p className="font-landing italic text-2xl mb-2">{etape.titre}</p>
-                    <p className="text-xs text-ivoire/40 uppercase tracking-[0.2em]">
+                    <Icone size={40} className="text-emeraude mx-auto mb-6" />
+                    <p className="font-landing font-bold text-2xl mb-2">{etape.titre}</p>
+                    <p className="text-xs text-encre/66 uppercase tracking-[0.2em]">
                       Étape {etape.numero}
                     </p>
                   </div>
@@ -355,8 +356,8 @@ export default function Landing() {
 
       {/* TARIFICATION */}
       <section id="tarifs" className="relative z-10 max-w-5xl mx-auto px-6 py-28">
-        <p className="uppercase tracking-[0.2em] text-xs text-champagne/70 mb-3">Tarification</p>
-        <h2 className="font-landing italic text-3xl md:text-4xl mb-14 max-w-lg">
+        <p className="uppercase tracking-[0.2em] text-xs text-emeraude mb-3">Tarification</p>
+        <h2 className="font-landing font-bold text-3xl md:text-4xl mb-14 max-w-lg">
           Un prix pensé pour le rythme scolaire.
         </h2>
 
@@ -366,30 +367,30 @@ export default function Landing() {
               key={plan.nom}
               className={`plan-card rounded-[2.5rem] p-8 border transition-all hover:scale-[1.03] hover:-translate-y-1 ${
                 plan.accent
-                  ? "bg-champagne text-obsidienne border-champagne"
-                  : "bg-obsidienne-light border-champagne/10"
+                  ? "bg-emeraude text-craie border-emeraude"
+                  : "bg-carte border-emeraude/20"
               }`}
             >
               {plan.badge && (
                 <span
                   className={`inline-block text-xs font-medium px-3 py-1 rounded-full mb-5 ${
-                    plan.accent ? "bg-obsidienne text-champagne" : "bg-champagne/15 text-champagne"
+                    plan.accent ? "bg-craie text-emeraude" : "bg-emeraude/15 text-emeraude"
                   }`}
                 >
                   {plan.badge}
                 </span>
               )}
-              <p className="font-landing italic text-xl mb-1">{plan.nom}</p>
+              <p className="font-landing font-bold text-xl mb-1">{plan.nom}</p>
               <p className="mb-6">
                 <span className="text-3xl font-medium">{plan.prix}</span>{" "}
-                <span className={`text-sm ${plan.accent ? "text-obsidienne/70" : "text-ivoire/50"}`}>
+                <span className={`text-sm ${plan.accent ? "text-craie/70" : "text-encre/70"}`}>
                   {plan.unite}
                 </span>
               </p>
               <ul className="space-y-2.5 mb-8">
                 {plan.avantages.map((a) => (
                   <li key={a} className="flex items-center gap-2 text-sm">
-                    <Check size={15} className={plan.accent ? "text-obsidienne" : "text-champagne"} />
+                    <Check size={15} className={plan.accent ? "text-craie" : "text-emeraude"} />
                     {a}
                   </li>
                 ))}
@@ -398,8 +399,8 @@ export default function Landing() {
                 href="/inscription"
                 className={`block text-center rounded-[2rem] py-3 text-sm font-medium transition-all hover:scale-[1.02] ${
                   plan.accent
-                    ? "bg-obsidienne text-champagne"
-                    : "bg-champagne/10 text-champagne border border-champagne/20"
+                    ? "bg-craie text-emeraude"
+                    : "bg-emeraude/10 text-emeraude border border-emeraude/30"
                 }`}
               >
                 Choisir {plan.nom.toLowerCase()}
@@ -411,19 +412,19 @@ export default function Landing() {
 
       {/* CTA FINALE */}
       <section className="cta-finale relative z-10 max-w-3xl mx-auto px-6 py-28 text-center">
-        <h2 className="font-landing italic text-4xl md:text-5xl mb-8">Prêt à corriger autrement ?</h2>
+        <h2 className="font-landing font-bold text-4xl md:text-5xl mb-8">Prêt à corriger autrement ?</h2>
         <Link
           href="/inscription"
-          className="inline-flex items-center gap-2 bg-champagne text-obsidienne font-medium px-8 py-4 rounded-[2rem] transition-all hover:scale-[1.03] hover:-translate-y-px"
+          className="inline-flex items-center gap-2 bg-emeraude text-craie font-medium px-8 py-4 rounded-[2rem] transition-all hover:scale-[1.03] hover:-translate-y-px"
         >
           Commencer gratuitement
           <ArrowRight size={16} />
         </Link>
       </section>
 
-      <footer className="relative z-10 border-t border-champagne/10 py-10 px-6 text-center">
-        <p className="font-landing italic text-sm text-ivoire/50">MoyennePro</p>
-        <p className="text-xs text-ivoire/30 mt-2">© 2026 — Fait pour les enseignants ivoiriens.</p>
+      <footer className="relative z-10 border-t border-emeraude/20 py-10 px-6 text-center">
+        <Logo taille={24} className="opacity-80" />
+        <p className="text-xs text-encre/66 mt-2">© 2026 — Fait pour les enseignants ivoiriens.</p>
       </footer>
     </div>
   );

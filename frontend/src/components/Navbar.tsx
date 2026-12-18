@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { deconnecter, obtenirEnseignantLocal, EnseignantLocal } from "../lib/useAuth";
 import SelecteurPeriode from "./SelecteurPeriode";
+import Logo from "./Logo";
 
 const ONGLETS = [
   { href: "/dashboard", label: "Tableau de bord" },
@@ -45,14 +46,15 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-obsidienne text-ivoire sticky top-0 z-20 border-b border-champagne/10">
+    <nav className="bg-craie text-encre sticky top-0 z-20 border-b border-emeraude/20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center h-14">
         {/* Logo → Dashboard */}
         <Link
           href="/dashboard"
-          className="font-landing italic text-lg tracking-wide shrink-0 hover:text-champagne transition-colors"
+          className="shrink-0"
+          aria-label="MoyennePro — tableau de bord"
         >
-          MoyennePro
+          <Logo taille={34} />
         </Link>
 
         {/* Onglets — desktop */}
@@ -63,8 +65,8 @@ export default function Navbar() {
               href={onglet.href}
               className={`px-3 py-2 text-sm rounded-t-md border-b-2 transition-colors ${
                 estActif(onglet.href)
-                  ? "border-champagne text-ivoire bg-obsidienne-light"
-                  : "border-transparent text-ivoire/60 hover:text-ivoire hover:bg-obsidienne-light/60"
+                  ? "border-emeraude text-encre bg-carte"
+                  : "border-transparent text-encre/74 hover:text-encre hover:bg-carte/60"
               }`}
             >
               {onglet.label}
@@ -81,40 +83,40 @@ export default function Navbar() {
         <div className="relative hidden sm:block" ref={menuRef}>
           <button
             onClick={() => setMenuOuvert((v) => !v)}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-obsidienne-light transition-colors"
+            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-carte transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-champagne/20 border border-champagne/40 flex items-center justify-center text-xs font-semibold text-champagne">
+            <div className="w-8 h-8 rounded-full bg-emeraude/20 border border-emeraude/40 flex items-center justify-center text-xs font-semibold text-emeraude">
               {initiales(enseignant?.prenom, enseignant?.nom)}
             </div>
           </button>
 
           {menuOuvert && (
-            <div className="absolute right-0 mt-2 w-52 rounded-xl border border-champagne/15 bg-obsidienne-light shadow-xl py-1 z-30">
-              <div className="px-4 py-2 border-b border-champagne/10">
+            <div className="absolute right-0 mt-2 w-52 rounded-xl border border-emeraude/25 bg-carte shadow-xl py-1 z-30">
+              <div className="px-4 py-2 border-b border-emeraude/20">
                 <p className="text-sm font-medium">
                   {enseignant?.prenom} {enseignant?.nom}
                 </p>
-                <p className="text-xs text-ivoire/50">
+                <p className="text-xs text-encre/70">
                   {enseignant?.matiere || "Matière non renseignée"}
                 </p>
               </div>
               <Link
                 href="/profil"
-                className="block px-4 py-2 text-sm hover:bg-obsidienne"
+                className="block px-4 py-2 text-sm hover:bg-craie"
                 onClick={() => setMenuOuvert(false)}
               >
                 Mon profil
               </Link>
               <Link
                 href="/abonnement"
-                className="block px-4 py-2 text-sm hover:bg-obsidienne"
+                className="block px-4 py-2 text-sm hover:bg-craie"
                 onClick={() => setMenuOuvert(false)}
               >
                 Mon abonnement
               </Link>
               <button
                 onClick={gererDeconnexion}
-                className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-400/10"
+                className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-500/10"
               >
                 Déconnexion
               </button>
@@ -138,12 +140,12 @@ export default function Navbar() {
 
       {/* Panneau — mobile */}
       {menuMobileOuvert && (
-        <div className="sm:hidden bg-obsidienne-light px-4 py-3 space-y-1">
-          <div className="px-1 pb-2 mb-1 border-b border-champagne/10">
+        <div className="sm:hidden bg-carte px-4 py-3 space-y-1">
+          <div className="px-1 pb-2 mb-1 border-b border-emeraude/20">
             <p className="text-sm font-medium">
               {enseignant?.prenom} {enseignant?.nom}
             </p>
-            <p className="text-xs text-ivoire/50">
+            <p className="text-xs text-encre/70">
               {enseignant?.matiere || "Matière non renseignée"}
             </p>
           </div>
@@ -153,7 +155,7 @@ export default function Navbar() {
               href={onglet.href}
               onClick={() => setMenuMobileOuvert(false)}
               className={`block px-2 py-2 rounded text-sm ${
-                estActif(onglet.href) ? "bg-obsidienne text-ivoire" : "text-ivoire/80"
+                estActif(onglet.href) ? "bg-craie text-encre" : "text-encre/88"
               }`}
             >
               {onglet.label}
@@ -162,20 +164,20 @@ export default function Navbar() {
           <Link
             href="/profil"
             onClick={() => setMenuMobileOuvert(false)}
-            className="block px-2 py-2 rounded text-sm text-ivoire/80"
+            className="block px-2 py-2 rounded text-sm text-encre/88"
           >
             Mon profil
           </Link>
           <Link
             href="/abonnement"
             onClick={() => setMenuMobileOuvert(false)}
-            className="block px-2 py-2 rounded text-sm text-ivoire/80"
+            className="block px-2 py-2 rounded text-sm text-encre/88"
           >
             Mon abonnement
           </Link>
           <button
             onClick={gererDeconnexion}
-            className="block w-full text-left px-2 py-2 rounded text-sm text-red-400"
+            className="block w-full text-left px-2 py-2 rounded text-sm text-red-600"
           >
             Déconnexion
           </button>

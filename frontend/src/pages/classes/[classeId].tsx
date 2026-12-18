@@ -107,22 +107,22 @@ export default function DetailClasse() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidienne text-ivoire font-landing-sans overflow-x-hidden">
+    <div className="min-h-screen bg-craie text-encre font-landing-sans overflow-x-hidden">
       <Navbar />
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour href="/classes" label="Mes classes" />
 
-        <h1 className="font-landing italic text-xl sm:text-2xl mb-4">
+        <h1 className="font-landing font-bold text-xl sm:text-2xl mb-4">
           Classe
         </h1>
 
         <Link
           href={`/classes/${classeId}/eleves`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/10 bg-obsidienne-light p-4 mb-6 hover:border-champagne/30 transition-colors"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/20 bg-carte p-4 mb-6 hover:border-emeraude/30 transition-colors"
         >
           <div className="min-w-0">
             <p className="font-medium">Élèves</p>
-            <p className="text-sm text-ivoire/50">
+            <p className="text-sm text-encre/70">
               {chargementEleves
                 ? "Chargement…"
                 : nombreEleves === 0
@@ -130,42 +130,42 @@ export default function DetailClasse() {
                   : `${nombreEleves} élève${nombreEleves > 1 ? "s" : ""}`}
             </p>
           </div>
-          <span className="text-champagne text-sm shrink-0">Gérer →</span>
+          <span className="text-emeraude text-sm shrink-0">Gérer →</span>
         </Link>
 
         <Link
           href={`/classes/${classeId}/feuille`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/25 bg-champagne/5 p-4 mb-6 hover:border-champagne/50 transition-colors"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/35 bg-emeraude/5 p-4 mb-6 hover:border-emeraude/50 transition-colors"
         >
           <div className="min-w-0">
             <p className="font-medium">Feuille de notes</p>
-            <p className="text-sm text-ivoire/50">
+            <p className="text-sm text-encre/70">
               Toutes les notes de la classe dans un tableau — voir et saisir au même endroit
             </p>
           </div>
-          <span className="text-champagne text-sm shrink-0">Ouvrir →</span>
+          <span className="text-emeraude text-sm shrink-0">Ouvrir →</span>
         </Link>
 
         <Link
           href={`/classes/${classeId}/statistiques`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-champagne/15 p-4 mb-6 hover:border-champagne/40 transition-colors"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/25 p-4 mb-6 hover:border-emeraude/40 transition-colors"
         >
           <div className="min-w-0">
             <p className="font-medium">Statistiques de la classe</p>
-            <p className="text-sm text-ivoire/50">
+            <p className="text-sm text-encre/70">
               Moyenne, taux de réussite, répartition et élèves sous la moyenne
             </p>
           </div>
-          <span className="text-champagne text-sm shrink-0">Voir →</span>
+          <span className="text-emeraude text-sm shrink-0">Voir →</span>
         </Link>
 
         {/* Période active (choisie dans la barre de navigation) */}
         {periodeActive && (
-          <div className="mb-4 rounded-2xl border border-champagne/25 bg-champagne/5 px-4 py-3">
-            <p className="text-sm font-medium text-champagne">
+          <div className="mb-4 rounded-2xl border border-emeraude/35 bg-emeraude/5 px-4 py-3">
+            <p className="text-sm font-medium text-emeraude">
               {periodeActive.nom} · {periodeActive.annee_scolaire}
             </p>
-            <p className="text-xs text-ivoire/50 mt-0.5">
+            <p className="text-xs text-encre/70 mt-0.5">
               Change de trimestre depuis le sélecteur « Période » de la barre de
               navigation : les devoirs et les notes affichés suivent ce choix.
             </p>
@@ -173,10 +173,10 @@ export default function DetailClasse() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="font-landing italic text-base sm:text-lg">
+          <h2 className="font-landing font-bold text-base sm:text-lg">
             Devoirs et interrogations
             {periodeActive ? (
-              <span className="text-sm font-normal not-italic text-ivoire/50 ml-2">
+              <span className="text-sm font-normal text-encre/70 ml-2">
                 — {periodeActive.nom}
               </span>
             ) : null}
@@ -186,7 +186,7 @@ export default function DetailClasse() {
               {periodeActive && periodes.length > 1 && (
                 <button
                   onClick={() => setCopieOuverte(true)}
-                  className="text-sm text-champagne/80 hover:text-champagne"
+                  className="text-sm text-emeraude hover:text-emeraude"
                   title="Reprendre les devoirs d'un autre trimestre"
                 >
                   Copier d&apos;un autre trimestre
@@ -194,7 +194,7 @@ export default function DetailClasse() {
               )}
               <button
                 onClick={() => setAfficherFormulaireDevoir((v) => !v)}
-                className="text-sm text-champagne"
+                className="text-sm text-emeraude"
               >
                 {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
               </button>
@@ -203,11 +203,11 @@ export default function DetailClasse() {
         </div>
 
         {nombreEleves === 0 && !chargementEleves && (
-          <p className="text-sm text-ivoire/50 mb-4 leading-relaxed">
+          <p className="text-sm text-encre/70 mb-4 leading-relaxed">
             Ajoute des élèves avant de créer des devoirs.{" "}
             <Link
               href={`/classes/${classeId}/eleves`}
-              className="underline text-champagne"
+              className="underline text-emeraude"
             >
               Gérer les élèves
             </Link>
@@ -218,13 +218,13 @@ export default function DetailClasse() {
         {afficherFormulaireDevoir && (
           <form
             onSubmit={soumettreNouveauDevoir}
-            className="space-y-3 bg-obsidienne-light rounded-2xl border border-champagne/10 p-3 sm:p-4 mb-4"
+            className="space-y-3 bg-carte rounded-2xl border border-emeraude/20 p-3 sm:p-4 mb-4"
           >
             {!periodeActive ? (
-              <p className="text-sm text-champagne/80">Chargement de la période…</p>
+              <p className="text-sm text-emeraude">Chargement de la période…</p>
             ) : (
               <>
-                <p className="text-xs text-ivoire/50">
+                <p className="text-xs text-encre/70">
                   Ce devoir sera rattaché à {periodeActive.nom} ({periodeActive.annee_scolaire}).
                 </p>
                 <input
@@ -232,14 +232,14 @@ export default function DetailClasse() {
                   value={nomDevoir}
                   onChange={(e) => setNomDevoir(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm placeholder:text-ivoire/30 focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
                 />
                 <select
                   value={typeDevoir}
                   onChange={(e) =>
                     setTypeDevoir(e.target.value as TypeDevoir)
                   }
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/40"
                 >
                   <option value="DEVOIR">Devoir (/20, coefficient 1)</option>
                   <option value="INTERROGATION">
@@ -251,11 +251,11 @@ export default function DetailClasse() {
                   value={dateDevoir}
                   onChange={(e) => setDateDevoir(e.target.value)}
                   required
-                  className="w-full rounded-xl bg-obsidienne border border-champagne/15 px-3 py-2.5 text-sm focus:outline-none focus:border-champagne/40"
+                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/40"
                 />
                 <button
                   type="submit"
-                  className="w-full sm:w-auto rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+                  className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
                 >
                   Créer
                 </button>
@@ -270,7 +270,7 @@ export default function DetailClasse() {
             <Skeleton className="h-14 w-full rounded-2xl" />
           </div>
         ) : devoirs.length === 0 ? (
-          <p className="text-sm text-ivoire/50 mb-6">
+          <p className="text-sm text-encre/70 mb-6">
             {periodeActive
               ? `Aucun devoir pour « ${periodeActive.nom} ».`
               : "Aucun devoir créé pour cette classe."}
@@ -280,20 +280,20 @@ export default function DetailClasse() {
             {devoirs.map((devoir) => (
               <div
                 key={devoir.id}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 rounded-2xl border border-champagne/10 bg-obsidienne-light p-3"
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 rounded-2xl border border-emeraude/20 bg-carte p-3"
               >
                 <Link
                   href={`/devoirs/${devoir.id}?classeId=${classeId}`}
                   className="flex-1 min-w-0"
                 >
                   <p className="font-medium truncate">{devoir.nom}</p>
-                  <p className="text-sm text-ivoire/50">
+                  <p className="text-sm text-encre/70">
                     {devoir.type === "INTERROGATION"
                       ? "Interrogation /10"
                       : "Devoir /20"}{" "}
                     · {devoir.date}
                     {devoir.periode && (
-                      <span className="text-ivoire/40">
+                      <span className="text-encre/66">
                         {" "}· {devoir.periode.nom}
                       </span>
                     )}
@@ -302,13 +302,13 @@ export default function DetailClasse() {
                 <div className="self-end sm:self-center shrink-0 flex items-center gap-1">
                   <button
                     onClick={() => setDevoirAModifier(devoir)}
-                    className="text-sm text-champagne/80 hover:text-champagne px-2 py-1"
+                    className="text-sm text-emeraude hover:text-emeraude px-2 py-1"
                   >
                     Modifier
                   </button>
                   <button
                     onClick={() => gererSuppressionDevoir(devoir.id)}
-                    className="text-sm text-red-400 hover:text-red-300 px-2 py-1"
+                    className="text-sm text-red-600 hover:text-red-700 px-2 py-1"
                   >
                     Supprimer
                   </button>
@@ -321,7 +321,7 @@ export default function DetailClasse() {
         {nombreEleves > 0 && periodeId && (
           <Link
             href={`/notes/${classeId}`}
-            className="inline-flex w-full sm:w-auto justify-center rounded-xl bg-champagne text-obsidienne font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex w-full sm:w-auto justify-center rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             Voir moyennes et rangs
             {periodeActive ? ` (${periodeActive.nom})` : ""}

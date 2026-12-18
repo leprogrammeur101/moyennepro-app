@@ -12,7 +12,7 @@
 // - Les appels à l'API (autre domaine) ne sont jamais interceptés (cookies de
 //   session) ; les données sont gardées par l'application elle-même (IndexedDB).
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE_STATIQUE = `moyennepro-static-${VERSION}`;
 const CACHE_PAGES = `moyennepro-pages-${VERSION}`;
 const PAGE_HORS_LIGNE = "/offline.html";
@@ -37,7 +37,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_STATIQUE)
-      .then((cache) => cache.addAll([PAGE_HORS_LIGNE, "/manifest.json"]))
+      .then((cache) => cache.addAll([PAGE_HORS_LIGNE, "/manifest.json", "/icons/logo.svg"]))
       .then(() => self.skipWaiting())
   );
 });
