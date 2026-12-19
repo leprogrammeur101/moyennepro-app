@@ -1,7 +1,7 @@
 // frontend/src/pages/dashboard.tsx
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRequireAuth } from "../lib/useAuth";
+import { useRequireAuth, obtenirEnseignantLocal } from "../lib/useAuth";
 import Navbar from "../components/Navbar";
 import {
   obtenirDashboard,
@@ -10,6 +10,21 @@ import {
 } from "../lib/api";
 import { Skeleton, SkeletonCarte } from "../components/Skeleton";
 import { usePeriode } from "../lib/periode";
+
+const COULEURS_CLASSES = [
+  "bg-emeraude text-craie",
+  "bg-orange text-encre",
+  "bg-jaune text-encre",
+  "bg-encre text-craie",
+];
+
+/** « 3ème A » → « 3A » ; « Terminale D » → « TD » */
+function initialesClasse(nom: string): string {
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return (mots[0][0] + mots[mots.length - 1][0]).toUpperCase();
+}
 
 export default function Dashboard() {
   useRequireAuth();
@@ -20,6 +35,11 @@ export default function Dashboard() {
   const [chargement, setChargement] = useState(true);
   const [actualisation, setActualisation] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [prenom, setPrenom] = useState("");
+
+  useEffect(() => {
+    setPrenom(obtenirEnseignantLocal()?.prenom ?? "");
+  }, []);
 
   useEffect(() => {
     obtenirAbonnementActif()
@@ -110,67 +130,48 @@ export default function Dashboard() {
           actualisation ? "opacity-60" : ""
         }`}
       >
-        <div className="mb-8">
-          <h1 className="font-landing font-bold text-3xl mb-1">Tableau de bord</h1>
-          <p className="text-sm text-emeraude">{resume.periodeEnCours}</p>
+        <div className="mb-6">
+          <h1 className="font-landing font-extrabold text-3xl leading-tight">
+            {prenom ? `Bonjour ${prenom}` : "Tableau de bord"}
+          </h1>
+          <p className="text-sm font-medium text-emeraude mt-1">{resume.periodeEnCours}</p>
         </div>
 
         {debutant && (
-          <section className="mb-8 rounded-2xl border border-emeraude/35 bg-gradient-to-br from-emeraude/10 to-transparent p-5">
-            <h2 className="font-landing font-bold text-xl text-emeraude mb-2">
+          <section className="mb-8 rounded-2xl border-2 border-emeraude/35 bg-emeraude/5 p-5">
+            <h2 className="font-landing font-extrabold text-xl text-emeraude mb-2">
               Bienvenue sur MoyennePro
             </h2>
-            <p className="text-sm text-encre/82 mb-4 leading-relaxed">
-              En 3 étapes, tu es prêt à saisir tes notes et calculer les
-              moyennes.
+            <p className="text-base text-encre/82 mb-4 leading-relaxed">
+              En 3 étapes, tu es prêt à saisir tes notes :
             </p>
-            <ol className="space-y-3 mb-5">
-              <li className="flex gap-3 items-start">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraude text-craie text-sm font-semibold">
-                  1
-                </span>
-                <div>
-                  <p className="text-sm font-medium">Crée ta première classe</p>
-                  <p className="text-xs text-encre/70">
-                    Ex. 3ème A — ou importe une liste Excel
-                  </p>
-                </div>
-              </li>
-              <li className="flex gap-3 items-start">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraude/30 text-emeraude text-sm font-semibold">
-                  2
-                </span>
-                <div>
-                  <p className="text-sm font-medium">Ajoute tes élèves</p>
-                  <p className="text-xs text-encre/70">
-                    À la main ou via import (matricule optionnel)
-                  </p>
-                </div>
-              </li>
-              <li className="flex gap-3 items-start">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraude/30 text-emeraude text-sm font-semibold">
-                  3
-                </span>
-                <div>
-                  <p className="text-sm font-medium">
-                    Crée un devoir et saisis les notes
-                  </p>
-                  <p className="text-xs text-encre/70">
-                    Moyennes et rangs se calculent automatiquement
-                  </p>
-                </div>
-              </li>
+            <ol className="space-y-4 mb-5">
+              {[
+                ["1", "Crée ta première classe", "Par exemple « 3ème A »"],
+                ["2", "Ajoute tes élèves", "À la main, ou depuis un fichier Excel"],
+                ["3", "Crée un devoir et saisis les notes", "Les moyennes et les rangs se calculent tout seuls"],
+              ].map(([n, titre, aide]) => (
+                <li key={n} className="flex gap-3 items-start">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emeraude text-craie text-base font-extrabold">
+                    {n}
+                  </span>
+                  <div>
+                    <p className="text-base font-bold leading-snug">{titre}</p>
+                    <p className="text-sm text-encre/74">{aide}</p>
+                  </div>
+                </li>
+              ))}
             </ol>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col gap-3">
               <Link
                 href="/classes"
-                className="text-center rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+                className="text-center rounded-2xl bg-emeraude text-craie font-extrabold px-5 py-4 text-base"
               >
                 Créer ma première classe
               </Link>
               <Link
                 href="/import"
-                className="text-center rounded-xl border border-emeraude/30 px-4 py-2.5 text-sm hover:border-emeraude/50 transition-colors"
+                className="text-center rounded-2xl border-2 border-emeraude text-emeraude font-bold px-5 py-3.5 text-base"
               >
                 Importer depuis Excel
               </Link>
@@ -193,7 +194,7 @@ export default function Dashboard() {
           </div>
           <div className="rounded-2xl p-4 text-center bg-orange text-encre">
             <p className="text-3xl font-extrabold leading-none">{resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length}</p>
-            <p className="text-xs font-medium mt-2 text-encre/80">Saisies en attente</p>
+            <p className="text-xs font-medium mt-2 text-encre/80">Saisies à terminer</p>
           </div>
         </div>
 
@@ -202,137 +203,112 @@ export default function Dashboard() {
             <p className="text-sm text-encre/82">
               Tu utilises {resume.nombreClasses}/2 classes gratuites
             </p>
-            <Link
-              href="/abonnement"
-              className="text-sm text-emeraude hover:underline font-medium"
-            >
+            <Link href="/abonnement" className="text-sm text-emeraude hover:underline font-bold">
               Passer au plan payant →
             </Link>
           </div>
         )}
 
-        <section className="mb-10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-medium text-lg">Saisies en attente</h2>
-            {(resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length) > 0 && (
-              <span className="text-xs text-emeraude bg-emeraude/10 px-2.5 py-1 rounded-full">
-                {resume.nombreSaisiesEnAttente ?? saisiesEnAttente.length} à terminer
-              </span>
-            )}
-          </div>
-
-          {saisiesEnAttente.length === 0 ? (
-            <div className="rounded-2xl border border-emeraude/20 bg-carte p-6 text-center">
-              <p className="text-sm text-encre/70">
-                {resume.nombreDevoirs === 0
-                  ? "Aucun devoir pour cette période."
-                  : "Aucune saisie en cours. Tout est à jour ✓"}
-              </p>
-            </div>
-          ) : (
+        {/* Mes classes : le chemin principal, en premier */}
+        {!debutant && (
+          <section className="mb-8">
+            <h2 className="font-landing font-extrabold text-xl mb-3">Mes classes</h2>
+            <p className="text-sm text-encre/74 mb-4">Touche une classe pour voir les notes, les élèves et les devoirs.</p>
             <div className="space-y-3">
-              {saisiesEnAttente.map((saisie) => {
-                const progression =
-                  saisie.totalEleves > 0
-                    ? Math.round(
-                        (saisie.notesSaisies / saisie.totalEleves) * 100
-                      )
-                    : 0;
-
-                return (
-                  <Link
-                    key={saisie.id}
-                    href={`/devoirs/${saisie.id}?classeId=${saisie.classeId}`}
-                    className="block rounded-2xl border border-emeraude/20 bg-carte p-4 hover:border-emeraude/30 transition-colors"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <p className="font-medium">{saisie.nomDevoir}</p>
-                        <p className="text-sm text-encre/70">
-                          {saisie.classeNom}
-                        </p>
-                      </div>
-                      <span className="text-xs text-encre/74 whitespace-nowrap ml-3">
-                        {saisie.notesSaisies}/{saisie.totalEleves}
-                      </span>
-                    </div>
-
-                    <div className="w-full h-1.5 bg-craie rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-emeraude transition-all duration-300"
-                        style={{ width: `${progression}%` }}
-                      />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-medium text-lg">Mes classes</h2>
-          </div>
-
-          {classes.length === 0 ? (
-            <div className="rounded-2xl border border-emeraude/20 bg-carte p-6 text-center mb-6">
-              <p className="text-sm text-encre/70 mb-3">
-                Aucune classe pour l'instant.
-              </p>
-              <Link
-                href="/classes"
-                className="text-sm text-emeraude hover:underline"
-              >
-                Créer ma première classe →
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3 mb-6">
-              {classes.map((classe) => (
+              {classes.map((classe, i) => (
                 <Link
                   key={classe.id}
                   href={`/classes/${classe.id}`}
-                  className="block rounded-2xl border border-emeraude/20 bg-carte p-4 hover:border-emeraude/30 transition-colors"
+                  className="flex items-center gap-4 rounded-2xl border-2 border-emeraude/20 bg-carte p-4 active:scale-[0.99] transition-transform"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="font-medium">{classe.nom}</p>
-                      <p className="text-sm text-encre/70">
-                        {classe.niveau} · {classe.nombreEleves} élèves
-                      </p>
-                    </div>
-                    <span className="text-sm text-emeraude font-medium">
-                      {classe.completude}%
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold ${COULEURS_CLASSES[i % COULEURS_CLASSES.length]}`}
+                  >
+                    {initialesClasse(classe.nom)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-extrabold leading-tight truncate">{classe.nom}</span>
+                    <span className="block text-sm text-encre/74">
+                      {classe.niveau} · {classe.nombreEleves} élève{classe.nombreEleves > 1 ? "s" : ""}
                     </span>
-                  </div>
-
-                  <div className="w-full h-1.5 bg-craie rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emeraude/80 transition-all duration-300"
-                      style={{ width: `${classe.completude}%` }}
-                    />
-                  </div>
+                    <span className="mt-2 block h-2.5 w-full overflow-hidden rounded-full bg-craie">
+                      <span
+                        className="block h-full rounded-full bg-emeraude transition-all duration-300"
+                        style={{ width: `${classe.completude}%` }}
+                      />
+                    </span>
+                    <span className="mt-1 block text-xs text-encre/74">
+                      Notes saisies : {classe.completude} %
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="text-2xl text-emeraude">›</span>
                 </Link>
               ))}
             </div>
-          )}
+          </section>
+        )}
 
-          <div className="flex gap-3">
-            <Link
-              href="/classes"
-              className="flex-1 text-center rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
-            >
-              Gérer mes classes
-            </Link>
-            <Link
-              href="/import"
-              className="flex-1 text-center rounded-xl border border-emeraude/30 px-4 py-2.5 text-sm hover:border-emeraude/40 transition-colors"
-            >
-              Importer Excel
-            </Link>
-          </div>
-        </section>
+        {/* Saisies à terminer */}
+        {!debutant && (
+          <section className="mb-8">
+            <h2 className="font-landing font-extrabold text-xl mb-3">Saisies à terminer</h2>
+            {saisiesEnAttente.length === 0 ? (
+              <div className="rounded-2xl border-2 border-emeraude/20 bg-carte p-5 text-center">
+                <p className="text-base text-encre/82">
+                  {resume.nombreDevoirs === 0
+                    ? "Aucun devoir pour ce trimestre. Ouvre une classe pour en ajouter un."
+                    : "Tout est à jour ✓ Aucune saisie en cours."}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {saisiesEnAttente.map((saisie) => {
+                  const progression =
+                    saisie.totalEleves > 0
+                      ? Math.round((saisie.notesSaisies / saisie.totalEleves) * 100)
+                      : 0;
+                  return (
+                    <Link
+                      key={saisie.id}
+                      href={`/devoirs/${saisie.id}?classeId=${saisie.classeId}`}
+                      className="block rounded-2xl border-2 border-orange/50 bg-orange/10 p-4 active:scale-[0.99] transition-transform"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-base font-extrabold leading-tight truncate">{saisie.nomDevoir}</p>
+                          <p className="text-sm text-encre/80">{saisie.classeNom}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-encre text-craie text-xs font-bold px-3 py-1">
+                          {saisie.notesSaisies}/{saisie.totalEleves}
+                        </span>
+                      </div>
+                      <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-craie">
+                        <div className="h-full rounded-full bg-orange" style={{ width: `${progression}%` }} />
+                      </div>
+                      <p className="mt-2 text-sm font-bold text-emeraude">Continuer la saisie ›</p>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/classes"
+            className="text-center rounded-2xl bg-emeraude text-craie font-extrabold px-5 py-4 text-base"
+          >
+            Gérer mes classes
+          </Link>
+          <Link
+            href="/import"
+            className="text-center rounded-2xl border-2 border-emeraude text-emeraude font-bold px-5 py-3.5 text-base"
+          >
+            Importer une liste depuis Excel
+          </Link>
+        </div>
       </main>
     </div>
   );
