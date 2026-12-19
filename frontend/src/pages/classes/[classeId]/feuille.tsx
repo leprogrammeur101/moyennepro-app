@@ -1,6 +1,6 @@
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   obtenirFeuille,
   enregistrerCellules,
@@ -22,6 +22,8 @@ import {
 } from "../../../lib/offlineQueue";
 import { usePeriode } from "../../../lib/periode";
 import { formaterRang } from "../../../lib/rang";
+import { correspondRecherche } from "../../../lib/recherche";
+import BarreRechercheEleve from "../../../components/BarreRechercheEleve";
 import Navbar from "../../../components/Navbar";
 import BoutonRetour from "../../../components/BoutonRetour";
 import { SkeletonTableau } from "../../../components/Skeleton";
@@ -353,6 +355,8 @@ export default function FeuilleDeNotes() {
   const [enAttente, setEnAttente] = useState<Record<string, string>>({});
   const [enLigne, setEnLigne] = useState(true);
   const syncEnCours = useRef(false);
+  const [recherche, setRecherche] = useState("");
+  const rechercheRef = useRef<HTMLInputElement | null>(null);
   const [groupeOuvert, setGroupeOuvert] = useState(false);
   const [creationGroupe, setCreationGroupe] = useState(false);
   // Texte en cours de saisie, par cellule (écrase la valeur serveur tant que non enregistré)
@@ -628,6 +632,22 @@ export default function FeuilleDeNotes() {
     }
   }
 
+  const lignesAffichees = useMemo(
+    () => (feuille?.lignes ?? []).filter((l) => correspondRecherche(l, recherche)),
+    [feuille, recherche]
+  );
+
+  /** Entrée dans la recherche : curseur sur la première case vide du premier élève trouvé. */
+  function allerAuPremierResultat() {
+    const premier = lignesAffichees[0];
+    if (!premier || !feuille) return;
+    const colonne = feuille.devoirs.findIndex((d) => {
+      const k = cle(premier.eleveId, d.id);
+      return !premier.cellules[d.id] && enAttente[k] === undefined && brouillons[k] === undefined;
+    });
+    aller(0, colonne >= 0 ? colonne : 0);
+  }
+
   function aller(ligne: number, colonne: number) {
     document
       .querySelector<HTMLInputElement>(`[data-cell="${ligne}-${colonne}"]`)
@@ -714,6 +734,14 @@ export default function FeuilleDeNotes() {
           </p>
         ) : (
           <>
+            <BarreRechercheEleve
+              valeur={recherche}
+              onChange={setRecherche}
+              onEntree={allerAuPremierResultat}
+              nbAffiches={lignesAffichees.length}
+              nbTotal={feuille.lignes.length}
+              inputRef={rechercheRef}
+            />
             {feuille.devoirs.length >= 2 && (
               <div className="mb-3">
                 <button
@@ -779,7 +807,7 @@ export default function FeuilleDeNotes() {
                   </tr>
                 </thead>
                 <tbody>
-                  {feuille.lignes.map((ligne, r) => (
+                  {lignesAffichees.map((ligne, r) => (
                     <tr key={ligne.eleveId} className="group">
                       <td className="sticky left-0 z-10 bg-craie group-hover:bg-carte px-3 py-1.5 border-b border-r border-emeraude/20 shadow-[2px_0_4px_-2px_rgba(27,43,75,0.18)] max-w-[8.5rem] sm:max-w-[13rem] truncate">
                         <Link
@@ -824,8 +852,17 @@ export default function FeuilleDeNotes() {
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter" || e.key === "ArrowDown") {
                                     e.preventDefault();
-                                    aller(r + 1, c);
-                                    if (r + 1 >= feuille.lignes.length) e.currentTarget.blur();
+                                    if (r + 1 >= lignesAffichees.length) {
+                                      // Dernier élève affiché : retour à la recherche pour enchaîner
+                                      if (recherche.trim() !== "") {
+                                        rechercheRef.current?.focus();
+                                        rechercheRef.current?.select();
+                                      } else {
+                                        e.currentTarget.blur();
+                                      }
+                                    } else {
+                                      aller(r + 1, c);
+                                    }
                                   } else if (e.key === "ArrowUp") {
                                     e.preventDefault();
                                     aller(r - 1, c);

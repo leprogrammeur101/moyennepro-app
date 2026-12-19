@@ -16,6 +16,8 @@ import {
   listerNotesPourDevoir,
   synchroniserNotesDevoir,
 } from "../../lib/offlineQueue";
+import { correspondRecherche } from "../../lib/recherche";
+import BarreRechercheEleve from "../../components/BarreRechercheEleve";
 
 type StatutLigne = "idle" | "saving" | "saved" | "pending" | "error";
 
@@ -36,6 +38,8 @@ export default function SaisieNotes() {
   const [statuts, setStatuts] = useState<Record<string, StatutLigne>>({});
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [recherche, setRecherche] = useState("");
+  const rechercheRef = useRef<HTMLInputElement | null>(null);
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
     {}
   );
@@ -408,16 +412,37 @@ export default function SaisieNotes() {
     planifierSauvegarde(ligneMaj);
   }
 
+  const lignesAffichees = useMemo(
+    () => lignes.filter((l) => correspondRecherche(l, recherche)),
+    [lignes, recherche]
+  );
+
+  /** Entrée dans la recherche : curseur sur la case de note du premier élève trouvé. */
+  function allerAuPremierResultat() {
+    const premier = lignesAffichees[0];
+    if (!premier) return;
+    const champ = inputRefs.current[0];
+    if (champ && !champ.disabled) {
+      champ.focus();
+      champ.select();
+    }
+  }
+
   function handleKeyDown(
     e: React.KeyboardEvent<HTMLInputElement>,
     index: number
   ) {
     if (e.key === "Enter" || e.key === "ArrowDown") {
       e.preventDefault();
-      const next = inputRefs.current[index + 1];
+      const next =
+        index + 1 < lignesAffichees.length ? inputRefs.current[index + 1] : null;
       if (next) {
         next.focus();
         next.select();
+      } else if (e.key === "Enter" && recherche.trim() !== "") {
+        // Dernier élève affiché : retour à la recherche pour enchaîner avec le suivant
+        rechercheRef.current?.focus();
+        rechercheRef.current?.select();
       }
     }
     if (e.key === "ArrowUp") {
@@ -634,6 +659,15 @@ export default function SaisieNotes() {
           </div>
         )}
 
+        <BarreRechercheEleve
+          valeur={recherche}
+          onChange={setRecherche}
+          onEntree={allerAuPremierResultat}
+          nbAffiches={lignesAffichees.length}
+          nbTotal={lignes.length}
+          inputRef={rechercheRef}
+        />
+
         <div className="overflow-x-auto -mx-4 px-4 mb-4">
           <table className="w-full min-w-[320px] text-sm border border-emeraude/20 bg-carte rounded-2xl overflow-hidden">
             <thead>
@@ -651,7 +685,7 @@ export default function SaisieNotes() {
               </tr>
             </thead>
             <tbody>
-              {lignes.map((ligne, index) => {
+              {lignesAffichees.map((ligne, index) => {
                 const estRemplie =
                   !ligne.absent &&
                   ligne.valeur !== null &&
