@@ -2,8 +2,10 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  listerClasses,
   listerEleves,
   listerDevoirs,
+  Classe,
   creerDevoir,
   supprimerDevoir,
   Devoir,
@@ -23,6 +25,7 @@ export default function DetailClasse() {
   const router = useRouter();
   const { classeId } = router.query;
 
+  const [classe, setClasse] = useState<Classe | null>(null);
   const [nombreEleves, setNombreEleves] = useState(0);
   const [chargementEleves, setChargementEleves] = useState(true);
 
@@ -39,6 +42,13 @@ export default function DetailClasse() {
     new Date().toISOString().slice(0, 10)
   );
   const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!classeId) return;
+    listerClasses()
+      .then((liste) => setClasse(liste.find((c) => c.id === classeId) ?? null))
+      .catch(() => {});
+  }, [classeId]);
 
   function chargerEleves() {
     if (!classeId) return;
@@ -112,152 +122,156 @@ export default function DetailClasse() {
       <main className="px-4 py-5 sm:p-6 max-w-xl mx-auto w-full">
         <BoutonRetour href="/classes" label="Mes classes" />
 
-        <h1 className="font-landing font-bold text-xl sm:text-2xl mb-4">
-          Classe
+        <h1 className="font-landing font-extrabold text-2xl sm:text-3xl leading-tight">
+          {classe ? classe.nom : "Ma classe"}
         </h1>
+        <p className="text-sm text-encre/74 mt-1 mb-5">
+          {classe ? `${classe.niveau} · ` : ""}
+          {chargementEleves
+            ? "Chargement…"
+            : `${nombreEleves} élève${nombreEleves > 1 ? "s" : ""}`}
+          {periodeActive ? ` · ${periodeActive.nom}` : ""}
+        </p>
 
-        <Link
-          href={`/classes/${classeId}/eleves`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/20 bg-carte p-4 mb-6 hover:border-emeraude/30 transition-colors"
-        >
-          <div className="min-w-0">
-            <p className="font-medium">Élèves</p>
-            <p className="text-sm text-encre/70">
-              {chargementEleves
-                ? "Chargement…"
-                : nombreEleves === 0
-                  ? "Aucun élève — ajouter ou importer"
-                  : `${nombreEleves} élève${nombreEleves > 1 ? "s" : ""}`}
-            </p>
-          </div>
-          <span className="text-emeraude text-sm shrink-0">Gérer →</span>
-        </Link>
+        {/* Accès rapides : grosses cartes, tout est visible d'un coup d'œil */}
+        <div className="grid grid-cols-2 gap-3 mb-8">
+          <Link
+            href={`/classes/${classeId}/feuille`}
+            className="col-span-2 flex items-center gap-4 rounded-2xl bg-emeraude text-craie p-4 shadow-sm active:scale-[0.99] transition-transform"
+          >
+            <span aria-hidden="true" className="text-3xl">📝</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-extrabold leading-tight">Notes de la classe</span>
+              <span className="block text-sm text-craie/90">Voir et saisir toutes les notes</span>
+            </span>
+            <span aria-hidden="true" className="text-2xl">›</span>
+          </Link>
 
-        <Link
-          href={`/classes/${classeId}/feuille`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/35 bg-emeraude/5 p-4 mb-6 hover:border-emeraude/50 transition-colors"
-        >
-          <div className="min-w-0">
-            <p className="font-medium">Feuille de notes</p>
-            <p className="text-sm text-encre/70">
-              Toutes les notes de la classe dans un tableau — voir et saisir au même endroit
-            </p>
-          </div>
-          <span className="text-emeraude text-sm shrink-0">Ouvrir →</span>
-        </Link>
+          <Link
+            href={`/classes/${classeId}/eleves`}
+            className="flex flex-col gap-2 rounded-2xl border-2 border-emeraude/25 bg-carte p-4 active:scale-[0.99] transition-transform"
+          >
+            <span aria-hidden="true" className="text-3xl">👥</span>
+            <span className="block text-base font-extrabold leading-tight">Élèves</span>
+            <span className="block text-xs text-encre/74">
+              {nombreEleves === 0 && !chargementEleves ? "Ajouter ou importer" : "Liste et ajout"}
+            </span>
+          </Link>
 
-        <Link
-          href={`/classes/${classeId}/statistiques`}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emeraude/25 p-4 mb-6 hover:border-emeraude/40 transition-colors"
-        >
-          <div className="min-w-0">
-            <p className="font-medium">Statistiques de la classe</p>
-            <p className="text-sm text-encre/70">
-              Moyenne, taux de réussite, répartition et élèves sous la moyenne
-            </p>
-          </div>
-          <span className="text-emeraude text-sm shrink-0">Voir →</span>
-        </Link>
+          <Link
+            href={`/notes/${classeId}`}
+            className="flex flex-col gap-2 rounded-2xl border-2 border-jaune bg-jaune/20 p-4 active:scale-[0.99] transition-transform"
+          >
+            <span aria-hidden="true" className="text-3xl">🏆</span>
+            <span className="block text-base font-extrabold leading-tight">Moyennes et rangs</span>
+            <span className="block text-xs text-encre/80">Classement de la classe</span>
+          </Link>
 
-        {/* Période active (choisie dans la barre de navigation) */}
-        {periodeActive && (
-          <div className="mb-4 rounded-2xl border border-emeraude/35 bg-emeraude/5 px-4 py-3">
-            <p className="text-sm font-medium text-emeraude">
-              {periodeActive.nom} · {periodeActive.annee_scolaire}
-            </p>
-            <p className="text-xs text-encre/70 mt-0.5">
-              Change de trimestre depuis le sélecteur « Période » de la barre de
-              navigation : les devoirs et les notes affichés suivent ce choix.
-            </p>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className="font-landing font-bold text-base sm:text-lg">
-            Devoirs et interrogations
-            {periodeActive ? (
-              <span className="text-sm font-normal text-encre/70 ml-2">
-                — {periodeActive.nom}
-              </span>
-            ) : null}
-          </h2>
-          {nombreEleves > 0 && (
-            <div className="flex items-center gap-4 shrink-0">
-              {periodeActive && periodes.length > 1 && (
-                <button
-                  onClick={() => setCopieOuverte(true)}
-                  className="text-sm text-emeraude hover:text-emeraude"
-                  title="Reprendre les devoirs d'un autre trimestre"
-                >
-                  Copier d&apos;un autre trimestre
-                </button>
-              )}
-              <button
-                onClick={() => setAfficherFormulaireDevoir((v) => !v)}
-                className="text-sm text-emeraude"
-              >
-                {afficherFormulaireDevoir ? "Annuler" : "+ Nouveau"}
-              </button>
-            </div>
-          )}
+          <Link
+            href={`/classes/${classeId}/statistiques`}
+            className="col-span-2 flex items-center gap-4 rounded-2xl border-2 border-orange/40 bg-orange/10 p-4 active:scale-[0.99] transition-transform"
+          >
+            <span aria-hidden="true" className="text-3xl">📊</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-extrabold leading-tight">Statistiques</span>
+              <span className="block text-xs text-encre/80">Moyenne, réussite, élèves en difficulté</span>
+            </span>
+            <span aria-hidden="true" className="text-2xl">›</span>
+          </Link>
         </div>
 
-        {nombreEleves === 0 && !chargementEleves && (
-          <p className="text-sm text-encre/70 mb-4 leading-relaxed">
-            Ajoute des élèves avant de créer des devoirs.{" "}
+        {/* Devoirs : visibles tout de suite, avec de gros boutons d'action */}
+        <h2 className="font-landing font-extrabold text-xl mb-1">Devoirs et interrogations</h2>
+        <p className="text-sm text-encre/74 mb-4">
+          {periodeActive
+            ? `${periodeActive.nom} · ${periodeActive.annee_scolaire}. Pour changer de trimestre, utilise le menu « Période » en haut de l'écran.`
+            : "Chargement du trimestre…"}
+        </p>
+
+        {nombreEleves === 0 && !chargementEleves ? (
+          <div className="rounded-2xl border-2 border-dashed border-emeraude/40 bg-emeraude/5 p-5 mb-6 text-center">
+            <p className="text-base font-bold mb-1">Première étape : ajoute tes élèves</p>
+            <p className="text-sm text-encre/74 mb-4">
+              Il faut d&apos;abord la liste des élèves avant de créer des devoirs.
+            </p>
             <Link
               href={`/classes/${classeId}/eleves`}
-              className="underline text-emeraude"
+              className="inline-flex w-full justify-center rounded-xl bg-emeraude text-craie font-bold px-5 py-3.5 text-base"
             >
-              Gérer les élèves
+              Ajouter les élèves
             </Link>
-            .
-          </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 mb-5">
+            <button
+              type="button"
+              onClick={() => setAfficherFormulaireDevoir((v) => !v)}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emeraude text-craie font-extrabold px-5 py-4 text-base shadow-sm active:scale-[0.99] transition-transform"
+            >
+              <span aria-hidden="true" className="text-xl leading-none">{afficherFormulaireDevoir ? "✕" : "＋"}</span>
+              {afficherFormulaireDevoir ? "Fermer" : "Ajouter un devoir ou une interrogation"}
+            </button>
+            {periodeActive && periodes.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setCopieOuverte(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emeraude text-emeraude font-bold px-5 py-3.5 text-base active:scale-[0.99] transition-transform"
+              >
+                <span aria-hidden="true">📋</span>
+                Copier les devoirs d&apos;un autre trimestre
+              </button>
+            )}
+          </div>
         )}
 
         {afficherFormulaireDevoir && (
           <form
             onSubmit={soumettreNouveauDevoir}
-            className="space-y-3 bg-carte rounded-2xl border border-emeraude/20 p-3 sm:p-4 mb-4"
+            className="space-y-4 bg-carte rounded-2xl border-2 border-emeraude/30 p-4 mb-5"
           >
             {!periodeActive ? (
               <p className="text-sm text-emeraude">Chargement de la période…</p>
             ) : (
               <>
-                <p className="text-xs text-encre/70">
-                  Ce devoir sera rattaché à {periodeActive.nom} ({periodeActive.annee_scolaire}).
+                <p className="text-sm text-encre/74">
+                  Ce devoir sera ajouté à <strong>{periodeActive.nom}</strong>.
                 </p>
-                <input
-                  placeholder="Nom (ex. Interrogation 1)"
-                  value={nomDevoir}
-                  onChange={(e) => setNomDevoir(e.target.value)}
-                  required
-                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm placeholder:text-encre/50 focus:outline-none focus:border-emeraude/40"
-                />
-                <select
-                  value={typeDevoir}
-                  onChange={(e) =>
-                    setTypeDevoir(e.target.value as TypeDevoir)
-                  }
-                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/40"
-                >
-                  <option value="DEVOIR">Devoir (/20, coefficient 1)</option>
-                  <option value="INTERROGATION">
-                    Interrogation (/10, coefficient 0,5)
-                  </option>
-                </select>
-                <input
-                  type="date"
-                  value={dateDevoir}
-                  onChange={(e) => setDateDevoir(e.target.value)}
-                  required
-                  className="w-full rounded-xl bg-craie border border-emeraude/25 px-3 py-2.5 text-sm focus:outline-none focus:border-emeraude/40"
-                />
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1.5">Nom du devoir</span>
+                  <input
+                    placeholder="ex. Interrogation 1"
+                    value={nomDevoir}
+                    onChange={(e) => setNomDevoir(e.target.value)}
+                    required
+                    className="w-full rounded-xl bg-craie border-2 border-emeraude/25 px-4 py-3 text-base placeholder:text-encre/50 focus:outline-none focus:border-emeraude"
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1.5">Type</span>
+                  <select
+                    value={typeDevoir}
+                    onChange={(e) => setTypeDevoir(e.target.value as TypeDevoir)}
+                    className="w-full rounded-xl bg-craie border-2 border-emeraude/25 px-4 py-3 text-base focus:outline-none focus:border-emeraude"
+                  >
+                    <option value="DEVOIR">Devoir (noté sur 20)</option>
+                    <option value="INTERROGATION">Interrogation (notée sur 10)</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1.5">Date</span>
+                  <input
+                    type="date"
+                    value={dateDevoir}
+                    onChange={(e) => setDateDevoir(e.target.value)}
+                    required
+                    className="w-full rounded-xl bg-craie border-2 border-emeraude/25 px-4 py-3 text-base focus:outline-none focus:border-emeraude"
+                  />
+                </label>
                 <button
                   type="submit"
-                  className="w-full sm:w-auto rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02]"
+                  className="w-full rounded-xl bg-emeraude text-craie font-extrabold px-4 py-3.5 text-base"
                 >
-                  Créer
+                  Créer le devoir
                 </button>
               </>
             )}
@@ -265,67 +279,55 @@ export default function DetailClasse() {
         )}
 
         {chargementDevoirs ? (
-          <div className="space-y-2 mb-6">
-            <Skeleton className="h-14 w-full rounded-2xl" />
-            <Skeleton className="h-14 w-full rounded-2xl" />
+          <div className="space-y-3 mb-6">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
           </div>
         ) : devoirs.length === 0 ? (
-          <p className="text-sm text-encre/70 mb-6">
-            {periodeActive
-              ? `Aucun devoir pour « ${periodeActive.nom} ».`
-              : "Aucun devoir créé pour cette classe."}
-          </p>
+          nombreEleves > 0 && (
+            <p className="rounded-2xl bg-carte border border-emeraude/20 p-5 text-center text-sm text-encre/74 mb-6">
+              {periodeActive
+                ? `Aucun devoir pour le ${periodeActive.nom.toLowerCase()}. Appuie sur le bouton vert pour en ajouter un.`
+                : "Aucun devoir pour le moment."}
+            </p>
+          )
         ) : (
-          <div className="space-y-2 mb-6">
+          <ul className="space-y-3 mb-6">
             {devoirs.map((devoir) => (
-              <div
+              <li
                 key={devoir.id}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 rounded-2xl border border-emeraude/20 bg-carte p-3"
+                className="rounded-2xl border-2 border-emeraude/20 bg-carte p-4"
               >
+                <p className="text-base font-extrabold leading-snug break-words">{devoir.nom}</p>
+                <p className="text-sm text-encre/74 mt-0.5 mb-3">
+                  {devoir.type === "INTERROGATION" ? "Interrogation sur 10" : "Devoir sur 20"} ·{" "}
+                  {devoir.date}
+                </p>
                 <Link
                   href={`/devoirs/${devoir.id}?classeId=${classeId}`}
-                  className="flex-1 min-w-0"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emeraude text-craie font-bold px-4 py-3 text-base mb-2"
                 >
-                  <p className="font-medium truncate">{devoir.nom}</p>
-                  <p className="text-sm text-encre/70">
-                    {devoir.type === "INTERROGATION"
-                      ? "Interrogation /10"
-                      : "Devoir /20"}{" "}
-                    · {devoir.date}
-                    {devoir.periode && (
-                      <span className="text-encre/66">
-                        {" "}· {devoir.periode.nom}
-                      </span>
-                    )}
-                  </p>
+                  <span aria-hidden="true">✏️</span> Voir et saisir les notes
                 </Link>
-                <div className="self-end sm:self-center shrink-0 flex items-center gap-1">
+                <div className="grid grid-cols-2 gap-2">
                   <button
+                    type="button"
                     onClick={() => setDevoirAModifier(devoir)}
-                    className="text-sm text-emeraude hover:text-emeraude px-2 py-1"
+                    className="rounded-xl border-2 border-emeraude/40 text-emeraude font-bold px-3 py-2.5 text-sm"
                   >
                     Modifier
                   </button>
                   <button
+                    type="button"
                     onClick={() => gererSuppressionDevoir(devoir.id)}
-                    className="text-sm text-red-600 hover:text-red-700 px-2 py-1"
+                    className="rounded-xl border-2 border-red-300 text-red-600 font-bold px-3 py-2.5 text-sm"
                   >
                     Supprimer
                   </button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
-        )}
-
-        {nombreEleves > 0 && periodeId && (
-          <Link
-            href={`/notes/${classeId}`}
-            className="inline-flex w-full sm:w-auto justify-center rounded-xl bg-emeraude text-craie font-medium px-4 py-2.5 text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            Voir moyennes et rangs
-            {periodeActive ? ` (${periodeActive.nom})` : ""}
-          </Link>
+          </ul>
         )}
       </main>
 

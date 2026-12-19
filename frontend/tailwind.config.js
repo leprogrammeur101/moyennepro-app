@@ -16,6 +16,8 @@ module.exports = {
         orange: "#FF7A1A",
         jaune: "#FFC21A",
       },
+      // Niveaux d'opacité supplémentaires pour les textes secondaires sur fond clair
+      opacity: { 62: "0.62", 66: "0.66", 74: "0.74", 82: "0.82", 88: "0.88", 94: "0.94" },
       fontFamily: {
         display: ['"Outfit"', "ui-sans-serif", "system-ui", "sans-serif"],
         landing: ['"Outfit"', "ui-sans-serif", "system-ui", "sans-serif"],
