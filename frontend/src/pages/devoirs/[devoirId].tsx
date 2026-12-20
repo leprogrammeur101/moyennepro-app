@@ -18,6 +18,8 @@ import {
 } from "../../lib/offlineQueue";
 import { correspondRecherche } from "../../lib/recherche";
 import BarreRechercheEleve from "../../components/BarreRechercheEleve";
+import PanneauDictee from "../../components/PanneauDictee";
+import { dicteeSupportee } from "../../lib/useDictee";
 
 type StatutLigne = "idle" | "saving" | "saved" | "pending" | "error";
 
@@ -38,6 +40,7 @@ export default function SaisieNotes() {
   const [statuts, setStatuts] = useState<Record<string, StatutLigne>>({});
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [dicteeOuverte, setDicteeOuverte] = useState(false);
   const [recherche, setRecherche] = useState("");
   const rechercheRef = useRef<HTMLInputElement | null>(null);
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
@@ -412,6 +415,32 @@ export default function SaisieNotes() {
     planifierSauvegarde(ligneMaj);
   }
 
+  /** Note donnée par la voix : enregistrée tout de suite, sans attendre la saisie différée. */
+  function enregistrerDictee(eleveId: string, valeur: number | null, absent: boolean) {
+    const ligne = lignes.find((l) => l.eleveId === eleveId);
+    if (!ligne) return;
+    if (debounceTimers.current[eleveId]) clearTimeout(debounceTimers.current[eleveId]);
+    const ligneMaj: LigneSaisie = { ...ligne, valeur, absent };
+    setLignes((prev) => prev.map((l) => (l.eleveId === eleveId ? ligneMaj : l)));
+    setTextesNotes((prev) => ({
+      ...prev,
+      [eleveId]: valeur === null ? "" : formatValeurAffichage(valeur),
+    }));
+    sauvegarderNote(ligneMaj);
+  }
+
+  function ouvrirDictee() {
+    if (!dicteeSupportee()) {
+      showToast(
+        "La dictée n'est pas disponible sur ce navigateur. Utilise Google Chrome sur Android.",
+        "error"
+      );
+      return;
+    }
+    if (lignes.length === 0) return;
+    setDicteeOuverte(true);
+  }
+
   const lignesAffichees = useMemo(
     () => lignes.filter((l) => correspondRecherche(l, recherche)),
     [lignes, recherche]
@@ -659,6 +688,15 @@ export default function SaisieNotes() {
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={ouvrirDictee}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-orange bg-orange/10 px-5 py-3.5 text-base font-extrabold active:scale-[0.99] transition-transform"
+        >
+          <span aria-hidden="true" className="text-xl">🎤</span>
+          Dicter les notes à voix haute
+        </button>
+
         <BarreRechercheEleve
           valeur={recherche}
           onChange={setRecherche}
@@ -805,7 +843,17 @@ export default function SaisieNotes() {
             </Link>
           )}
         </div>
+        {dicteeOuverte && <div aria-hidden="true" className="h-96" />}
       </main>
+      {dicteeOuverte && (
+        <PanneauDictee
+          lignes={lignes}
+          baremeMax={baremeMax}
+          nomDevoir={nomDevoir}
+          onNote={enregistrerDictee}
+          onFermer={() => setDicteeOuverte(false)}
+        />
+      )}
     </div>
   );
 }
